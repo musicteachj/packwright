@@ -69,7 +69,7 @@ and WARNING, which CLP Article 20(3) forbids, and nothing is sent to be read.
 
 ## Use it from your AI
 
-Packwright also serves an MCP server at `/mcp`, public once the application is deployed, so Claude or any
+Packwright also serves a public MCP server at `/mcp`, so Claude or any
 assistant that speaks the Model Context Protocol can ask it about a label. Four read-only tools: `check_label`, `list_rules`, `ghs_statement_text` and `check_gtin`.
 The assistant does the explaining; Packwright supplies the verdicts and the citations, so the assistant does not
 have to recall them. [Use Packwright from your AI](docs/USE-FROM-YOUR-AI.md) says how to connect it.
@@ -82,11 +82,9 @@ with the re-checks after each fix beside it.
 
 ## Status
 
-Phases 1 to 7 of [`docs/DESIGN.md`](docs/DESIGN.md) are complete, and phase 8, deployment, is under way. The
-public demo will be at `https://packwright.jameslittlefield.net` once the portfolio deployment, which has its own
-phases, reaches its Phase 3, deploy and go-live; Packwright's part of its Phase 1 is
-[`docs/plans/2026-11-19-portfolio-demo-readiness.md`](docs/plans/2026-11-19-portfolio-demo-readiness.md). Until
-then there is no public address.
+Phases 1 to 8 of [`docs/DESIGN.md`](docs/DESIGN.md) are complete, and `v1.0.0` is the first release. The
+public demo has been live at https://packwright.jameslittlefield.net since 2026-11-23; Packwright's part of the
+portfolio deployment is [`docs/plans/2026-11-19-portfolio-demo-readiness.md`](docs/plans/2026-11-19-portfolio-demo-readiness.md).
 
 - **Labels:** GS1 retail (UPC-A), GHS chemical (EU CLP, and US OSHA in part) and US FDA food labels, each drawn to
   millimeter geometry, rendered to SVG and PDF from one resolved layout, and judged on what was drawn. The editor at
