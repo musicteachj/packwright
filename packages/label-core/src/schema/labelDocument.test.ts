@@ -12,6 +12,7 @@ import {
   GhsRequest,
   LabelDocumentInput,
   NutritionFactsSchema,
+  PrintedDigitalLink,
   toNutritionFacts,
 } from './labelDocument'
 
@@ -120,6 +121,72 @@ describe('LabelDocumentInput', () => {
  * here covers both — and `LabelDocumentInput` reaches it by a different route,
  * through `GhsRequestShape.omit(...)`, which is why the last case exists.
  */
+describe('text-direction controls are refused in every field', () => {
+  // "whey (milk)" with a right-to-left override before "milk". The allergen rule reads the
+  // string and finds "milk"; a browser draws the preview through the bidirectional algorithm
+  // and shows "whey (.)klim". Found by the portfolio review of 2026-12-05.
+  const OVERRIDDEN = 'whey (\u202Emilk)'
+  const A_FOOD_LABEL = (ingredientName: string) => ({
+    name: 'Granola',
+    labelType: 'us-food',
+    stock: STOCK,
+    data: {
+      statementOfIdentity: 'Oat and almond granola',
+      netQuantity: { inchPound: 'NET WT 12 OZ' },
+      container: { shape: 'rectangular', widthMm: 120, heightMm: 240 },
+      ingredients: [
+        { name: 'oats', percentByWeight: 98 },
+        { name: ingredientName, percentByWeight: 2, allergen: 'milk' },
+      ],
+    },
+  })
+
+  it('accepts the same ingredient written plainly', () => {
+    expect(LabelDocumentInput.safeParse(A_FOOD_LABEL('whey (milk)')).success).toBe(true)
+  })
+
+  it.each([
+    ['an override', OVERRIDDEN],
+    ['an embedding', 'whey (\u202Bmilk\u202C)'],
+    ['an isolate', 'whey (\u2067milk\u2069)'],
+    ['a right-to-left mark', 'whey (\u200Fmilk)'],
+    ['an Arabic letter mark', 'whey (\u061Cmilk)'],
+  ])('refuses an ingredient carrying %s, and says why', (_kind, ingredientName) => {
+    const parsed = LabelDocumentInput.safeParse(A_FOOD_LABEL(ingredientName))
+    expect(parsed.success).toBe(false)
+    expect(JSON.stringify(parsed.error?.issues)).toContain('text-direction control character')
+  })
+
+  it('refuses one in a printed Digital Link, and keeps that field\u2019s own message', () => {
+    const refused = PrintedDigitalLink.safeParse({
+      uri: 'https://id.example.com/01/\u202E00036000291452',
+    })
+    expect(JSON.stringify(refused.error?.issues ?? [])).toContain(
+      'text-direction control character',
+    )
+    expect(
+      PrintedDigitalLink.safeParse({ uri: 'https://id.example.com/01/00036000291452' }).success,
+    ).toBe(true)
+    expect(JSON.stringify(PrintedDigitalLink.safeParse({}).error?.issues ?? [])).toContain(
+      'Give the Digital Link exactly as the label prints it',
+    )
+  })
+
+  it('refuses one in a saved label’s name and in a GHS product identifier', () => {
+    expect(
+      LabelDocumentInput.safeParse({ ...A_RETAIL_LABEL, name: '\u202Egnp.lebal' }).success,
+    ).toBe(false)
+    const ghs = GhsRequest.safeParse({
+      regime: 'eu-clp',
+      productIdentifier: 'Acetone\u2066',
+      signalWord: 'danger',
+      pictograms: ['GHS02'],
+      supplier: { name: 'Example Chemicals', address: '1 Example Street' },
+    })
+    expect(JSON.stringify(ghs.error?.issues ?? [])).toContain('text-direction control character')
+  })
+})
+
 describe('GHS statement codes are checked against the label\u2019s own regime', () => {
   const EU = {
     regime: 'eu-clp',

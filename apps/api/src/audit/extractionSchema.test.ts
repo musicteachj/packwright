@@ -1,5 +1,6 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { describe, expect, it } from 'vitest'
+import { INPUT_BOUNDS } from '@packwright/label-core/schema'
 import { EXTRACTED_FIELDS, GhsExtraction } from './extractionSchema'
 
 const reading = <T>(value: T, confidence = 0.9) => ({ value, confidence })
@@ -17,6 +18,41 @@ describe('the GHS extraction schema', () => {
     // the list is complete, so a field added to the schema and forgotten here
     // would be parsed and never prompted for.
     expect([...EXTRACTED_FIELDS].sort()).toEqual(Object.keys(GhsExtraction.shape).sort())
+  })
+
+  it('bounds each reading by the length the editor would accept', () => {
+    // Before, only the reply's token budget bounded a reading, so the model could hand back a
+    // value the saved-label route then refused for its length.
+    const at = INPUT_BOUNDS.productIdentifier
+    expect(GhsExtraction.safeParse({ productIdentifier: reading('x'.repeat(at)) }).success).toBe(
+      true,
+    )
+    expect(
+      GhsExtraction.safeParse({ productIdentifier: reading('x'.repeat(at + 1)) }).success,
+    ).toBe(false)
+  })
+
+  it('keeps the codes read beside one that is too long to be a code', () => {
+    // A whole line of codes read as one entry. Bounded per entry, the field failed, the reply's
+    // validation dropped it whole, and the label lost every H-statement read from the photo.
+    const runTogether = 'H225 H319 H336 P210 P233 P240 P241 P242 '.repeat(4)
+    expect(runTogether.length).toBeGreaterThan(INPUT_BOUNDS.statementCode)
+    const parsed = GhsExtraction.safeParse({
+      hazardStatementCodes: reading(['H225', runTogether, 'H319']),
+    })
+    expect(parsed.success).toBe(true)
+    expect(parsed.data?.hazardStatementCodes?.value).toEqual(['H225', runTogether, 'H319'])
+  })
+
+  it('keeps a supplier\u2019s name and telephone beside an address too long to save', () => {
+    // Bounded by part, the whole supplier failed and was dropped, name and telephone with it.
+    const runOn = 'Site, Street 1, 12345 Town; '.repeat(60)
+    expect(runOn.length).toBeGreaterThan(INPUT_BOUNDS.address)
+    const parsed = GhsExtraction.safeParse({
+      supplier: reading({ name: 'Example Chemicals', address: runOn, telephone: '+1 555 0100' }),
+    })
+    expect(parsed.success).toBe(true)
+    expect(parsed.data?.supplier?.value.name).toBe('Example Chemicals')
   })
 
   it('bounds confidence at both ends', () => {

@@ -406,7 +406,7 @@ describe('opening a saved label from the route', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   const SAVED = {
-    id: 'abc123',
+    id: 'abc123000000000000000000',
     name: 'Granola 340g',
     labelType: 'gs1-retail',
     stock: { widthMm: 90, heightMm: 50, marginMm: 3 },
@@ -428,7 +428,7 @@ describe('opening a saved label from the route', () => {
       }),
     )
 
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
@@ -452,7 +452,7 @@ describe('opening a saved label from the route', () => {
     await flushPromises()
 
     expect(wrapper.find('form[aria-label="Label details"]').exists()).toBe(true)
-    expect(useLabelDocumentStore().savedId).toBe('abc123')
+    expect(useLabelDocumentStore().savedId).toBe('abc123000000000000000000')
   })
 
   it('says it in the form pane too, which a narrow screen may be showing', async () => {
@@ -503,27 +503,29 @@ describe('opening a saved label from the route', () => {
       }),
     )
 
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
     })
     await nextTick()
 
-    await router.push('/labels/def456')
+    await router.push('/labels/def456000000000000000000')
     await nextTick()
-    expect(landings.has('def456'), 'the second read must have been started').toBe(true)
+    expect(landings.has('def456000000000000000000'), 'the second read must have been started').toBe(
+      true,
+    )
 
-    landings.get('abc123')!()
+    landings.get('abc123000000000000000000')!()
     await flushPromises()
     expect(wrapper.text(), 'the first arrival must not end a wait it no longer owns').toContain(
       'Opening this label',
     )
 
-    landings.get('def456')!()
+    landings.get('def456000000000000000000')!()
     await flushPromises()
     expect(wrapper.text()).not.toContain('Opening this label')
-    expect(useLabelDocumentStore().savedId).toBe('def456')
+    expect(useLabelDocumentStore().savedId).toBe('def456000000000000000000')
   })
 
   /** A fetch that hands back a label per id, each landing only when told to. */
@@ -546,30 +548,30 @@ describe('opening a saved label from the route', () => {
 
   it('ignores a read that lands after the one that replaced it', async () => {
     // The other ordering, and the `finally` guard alone does not cover it: a
-    // stale read still called `loadSaved`, so `/labels/def456` ended up holding
-    // `abc123` with no wait on screen and no error — the defect this change
+    // stale read still called `loadSaved`, so `/labels/def456000000000000000000` ended up holding
+    // `abc123000000000000000000` with no wait on screen and no error — the defect this change
     // exists to fix, arriving by the back door. Found by review.
     const landings = deferredByLabel()
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
     })
     await nextTick()
-    await router.push('/labels/def456')
+    await router.push('/labels/def456000000000000000000')
     await nextTick()
 
-    landings.get('def456')!()
+    landings.get('def456000000000000000000')!()
     await flushPromises()
-    expect(useLabelDocumentStore().savedId).toBe('def456')
+    expect(useLabelDocumentStore().savedId).toBe('def456000000000000000000')
 
-    landings.get('abc123')!()
+    landings.get('abc123000000000000000000')!()
     await flushPromises()
 
     expect(
       useLabelDocumentStore().savedId,
       'a read nobody is waiting for may not write the document',
-    ).toBe('def456')
+    ).toBe('def456000000000000000000')
     expect(wrapper.text()).not.toContain('Opening this label')
   })
 
@@ -580,7 +582,7 @@ describe('opening a saved label from the route', () => {
     // the old record, which is exactly the "Save PUTs over the label you
     // navigated away from" bug the watcher's own comment documents.
     const landings = deferredByLabel()
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
@@ -591,7 +593,7 @@ describe('opening a saved label from the route', () => {
     await nextTick()
     expect(wrapper.text(), 'nothing is being opened any more').not.toContain('Opening this label')
 
-    landings.get('abc123')!()
+    landings.get('abc123000000000000000000')!()
     await flushPromises()
 
     const store = useLabelDocumentStore()
@@ -600,7 +602,7 @@ describe('opening a saved label from the route', () => {
   })
 
   it('tells two reads of the same label apart', async () => {
-    // `/labels/abc123` → `/labels/new` → `/labels/abc123`, with the first read
+    // `/labels/abc123000000000000000000` → `/labels/new` → `/labels/abc123000000000000000000`, with the first read
     // still outstanding. Keyed by id alone the two are indistinguishable: the
     // abandoned read passes the guard, writes, and clears the wait, and the
     // response for the URL the user is actually on is thrown away. Sharpest
@@ -621,7 +623,7 @@ describe('opening a saved label from the route', () => {
       }),
     )
 
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
@@ -629,7 +631,7 @@ describe('opening a saved label from the route', () => {
     await nextTick()
     await router.push('/labels/new')
     await nextTick()
-    await router.push('/labels/abc123')
+    await router.push('/labels/abc123000000000000000000')
     await nextTick()
     expect(answers, 'two reads of the same label are outstanding').toHaveLength(2)
 
@@ -644,7 +646,7 @@ describe('opening a saved label from the route', () => {
     answers[1]!({ ok: true, status: 200, body: SAVED })
     await flushPromises()
 
-    expect(useLabelDocumentStore().savedId).toBe('abc123')
+    expect(useLabelDocumentStore().savedId).toBe('abc123000000000000000000')
     expect(wrapper.text()).not.toContain('Opening this label')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
@@ -657,33 +659,33 @@ describe('opening a saved label from the route', () => {
     // away from still passed the identity guard and loaded itself under this
     // URL. A Save then wrote over it. Found by review.
     const landings = deferredByLabel()
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
     })
     await nextTick()
-    landings.get('abc123')!()
+    landings.get('abc123000000000000000000')!()
     await flushPromises()
-    expect(useLabelDocumentStore().savedId).toBe('abc123')
+    expect(useLabelDocumentStore().savedId).toBe('abc123000000000000000000')
 
-    await router.push('/labels/def456')
+    await router.push('/labels/def456000000000000000000')
     await nextTick()
     expect(wrapper.text()).toContain('Opening this label')
 
-    await router.push('/labels/abc123')
+    await router.push('/labels/abc123000000000000000000')
     await nextTick()
     expect(
       wrapper.text(),
       'the label is already here, so there is nothing to wait for',
     ).not.toContain('Opening this label')
 
-    landings.get('def456')!()
+    landings.get('def456000000000000000000')!()
     await flushPromises()
     expect(
       useLabelDocumentStore().savedId,
       'a read nobody is waiting for may not attach its label to this URL',
-    ).toBe('abc123')
+    ).toBe('abc123000000000000000000')
   })
 
   it('announces the wait and the arrival through the region already listening', async () => {
@@ -696,24 +698,24 @@ describe('opening a saved label from the route', () => {
     // screen-reader user opening a saved label heard nothing about it. Found by
     // the phase's whole-branch review, which the per-commit ones had not seen.
     const landings = deferredByLabel()
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
     })
     await nextTick()
-    landings.get('abc123')!()
+    landings.get('abc123000000000000000000')!()
     await flushPromises()
 
     const region = wrapper.get('[aria-live]').element
     expect(region.textContent).toContain('checks passed')
 
-    await router.push('/labels/def456')
+    await router.push('/labels/def456000000000000000000')
     await nextTick()
     expect(wrapper.get('[aria-live]').element, 'the same region, not a new one').toBe(region)
     expect(region.textContent).toContain('Opening this label')
 
-    landings.get('def456')!()
+    landings.get('def456000000000000000000')!()
     await flushPromises()
     expect(wrapper.get('[aria-live]').element, 'and still the same one after').toBe(region)
     expect(region.textContent).not.toContain('Opening this label')
@@ -726,13 +728,13 @@ describe('opening a saved label from the route', () => {
     // said "… was not taken" again beside the new label's findings, as if it
     // were about them. Found by review of the announcer change.
     const landings = deferredByLabel()
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(withAnnouncer(EditorView), {
       global: { plugins: [router], stubs: { RouterLink: true } },
     })
     await nextTick()
-    landings.get('abc123')!()
+    landings.get('abc123000000000000000000')!()
     await flushPromises()
 
     await wrapper.find('#field-gtin').trigger('paste', {
@@ -741,12 +743,12 @@ describe('opening a saved label from the route', () => {
     await nextTick()
     expect(wrapper.get('[aria-live]').text()).toContain('4006381333931 was not taken')
 
-    await router.push('/labels/def456')
+    await router.push('/labels/def456000000000000000000')
     await nextTick()
-    landings.get('def456')!()
+    landings.get('def456000000000000000000')!()
     await flushPromises()
 
-    expect(useLabelDocumentStore().savedId).toBe('def456')
+    expect(useLabelDocumentStore().savedId).toBe('def456000000000000000000')
     expect(wrapper.get('[aria-live]').text(), 'not said').not.toContain('4006381333931')
     expect(wrapper.text(), 'and not shown either').not.toContain('4006381333931 was not taken')
   })

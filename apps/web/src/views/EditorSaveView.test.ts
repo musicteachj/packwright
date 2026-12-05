@@ -15,7 +15,7 @@ import { useLabelDocumentStore } from '../stores/labelDocument'
 import { titleOverride } from '../documentTitle'
 
 const SAVED = {
-  id: 'abc123',
+  id: 'abc123000000000000000000',
   name: 'Granola 340g',
   labelType: 'gs1-retail',
   stock: { widthMm: 90, heightMm: 50, marginMm: 3 },
@@ -46,7 +46,12 @@ beforeEach(() => {
   // tokens; the tests about a label opened from someone else's link let go of one.
   localStorage.clear()
   forgetLabels(heldLabels().map((label) => label.id))
-  for (const id of ['def456', 'zzz999', 'abc123']) holdLabel(id, `token-${id}`)
+  for (const id of [
+    'def456000000000000000000',
+    'fff999000000000000000000',
+    'abc123000000000000000000',
+  ])
+    holdLabel(id, `token-${id}`)
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -72,7 +77,7 @@ describe('the Save control', () => {
     const [url, init] = fetchMock.mock.calls[0] ?? []
     expect(`${(init as RequestInit)?.method} ${url}`).toBe('POST /api/labels')
     // A reload should land on the same label, and a copied link should point at it.
-    expect(wrapper.vm.$router.currentRoute.value.path).toBe('/labels/abc123')
+    expect(wrapper.vm.$router.currentRoute.value.path).toBe('/labels/abc123000000000000000000')
   })
 
   it('opens a saved label from the route, at the stock it was saved with', async () => {
@@ -80,16 +85,16 @@ describe('the Save control', () => {
     // export defaults a missing stock, so a label opened without its own prints
     // at the wrong physical size and says nothing about it.
     vi.stubGlobal('fetch', respond(SAVED))
-    await mountAt('/labels/abc123')
+    await mountAt('/labels/abc123000000000000000000')
     const store = useLabelDocumentStore()
-    expect(store.savedId).toBe('abc123')
+    expect(store.savedId).toBe('abc123000000000000000000')
     expect(store.stock).toEqual({ widthMm: 90, heightMm: 50, marginMm: 3 })
   })
 
   it('reads Saved and is disabled until something changes, then replaces', async () => {
     const fetchMock = respond(SAVED)
     vi.stubGlobal('fetch', fetchMock)
-    const wrapper = await mountAt('/labels/abc123')
+    const wrapper = await mountAt('/labels/abc123000000000000000000')
 
     expect(wrapper.get('[data-save-state]').text()).toBe('Saved')
     expect(wrapper.get('[data-save]').attributes('disabled')).toBeDefined()
@@ -105,14 +110,14 @@ describe('the Save control', () => {
     const writes = fetchMock.mock.calls
       .map(([url, init]) => `${(init as RequestInit | undefined)?.method ?? 'GET'} ${url}`)
       .filter((call) => !call.startsWith('GET '))
-    expect(writes).toEqual(['PUT /api/labels/abc123'])
+    expect(writes).toEqual(['PUT /api/labels/abc123000000000000000000'])
     const put = fetchMock.mock.calls.find(
       ([, init]) => (init as RequestInit | undefined)?.method === 'PUT',
     )
     expect(
       ((put?.[1] as RequestInit).headers as Record<string, string>)['X-Edit-Token'],
       'with the token that opens it',
-    ).toBe('token-abc123')
+    ).toBe('token-abc123000000000000000000')
   })
 
   describe('a label opened from a link this browser did not save', () => {
@@ -122,11 +127,11 @@ describe('the Save control', () => {
     const NOT_YOURS =
       'Opened from a link. Only the browser that saved this label can change it. Save as new keeps your changes as a label of your own.'
 
-    beforeEach(() => forgetLabels(['abc123']))
+    beforeEach(() => forgetLabels(['abc123000000000000000000']))
 
     it('holds back Save, and says why beside it', async () => {
       vi.stubGlobal('fetch', respond(SAVED))
-      const wrapper = await mountAt('/labels/abc123')
+      const wrapper = await mountAt('/labels/abc123000000000000000000')
       useLabelDocumentStore().data.gtin = '036000291452'
       await flushPromises()
 
@@ -142,12 +147,16 @@ describe('the Save control', () => {
           ? ({
               ok: true,
               status: 201,
-              json: async () => ({ ...SAVED, id: 'def789', editToken: 'token-new' }),
+              json: async () => ({
+                ...SAVED,
+                id: 'def789000000000000000000',
+                editToken: 'token-new',
+              }),
             } as unknown as Response)
           : ({ ok: true, status: 200, json: async () => SAVED } as unknown as Response),
       )
       vi.stubGlobal('fetch', fetchMock)
-      const wrapper = await mountAt('/labels/abc123')
+      const wrapper = await mountAt('/labels/abc123000000000000000000')
       useLabelDocumentStore().data.gtin = '036000291452'
       await flushPromises()
 
@@ -155,15 +164,15 @@ describe('the Save control', () => {
       await wrapper.get('[data-save-as]').trigger('click')
       await flushPromises()
 
-      expect(wrapper.vm.$router.currentRoute.value.path).toBe('/labels/def789')
+      expect(wrapper.vm.$router.currentRoute.value.path).toBe('/labels/def789000000000000000000')
       expect(wrapper.find('[data-save-reason]').exists()).toBe(false)
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
     })
 
     it('says nothing of the kind about a label this browser saved', async () => {
-      holdLabel('abc123', 'token-abc123')
+      holdLabel('abc123000000000000000000', 'token-abc123000000000000000000')
       vi.stubGlobal('fetch', respond(SAVED))
-      const wrapper = await mountAt('/labels/abc123')
+      const wrapper = await mountAt('/labels/abc123000000000000000000')
       expect(wrapper.find('[data-save-reason]').exists()).toBe(false)
     })
   })
@@ -173,7 +182,7 @@ describe('the Save control', () => {
     const fresh = await mountAt('/labels/new')
     expect(fresh.find('[data-save-as]').exists()).toBe(false)
 
-    const opened = await mountAt('/labels/abc123')
+    const opened = await mountAt('/labels/abc123000000000000000000')
     expect(opened.find('[data-save-as]').exists()).toBe(true)
   })
 
@@ -185,13 +194,13 @@ describe('the Save control', () => {
     // thought they had navigated away from. The header's own Editor link does
     // exactly that navigation.
     vi.stubGlobal('fetch', respond(SAVED))
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     const wrapper = mount(EditorView, {
       global: { plugins: [router], stubs: { RouterLink: true } },
     })
     await flushPromises()
-    expect(useLabelDocumentStore().savedId).toBe('abc123')
+    expect(useLabelDocumentStore().savedId).toBe('abc123000000000000000000')
 
     await router.push('/labels/new')
     await flushPromises()
@@ -214,7 +223,7 @@ describe('the Save control', () => {
     // Asserted through the name on purpose. Anything else would pass on the
     // name's own dirtiness and never touch the edit underneath it.
     vi.stubGlobal('fetch', respond(SAVED))
-    const router = testRouter('/labels/abc123')
+    const router = testRouter('/labels/abc123000000000000000000')
     await router.isReady()
     mount(EditorView, { global: { plugins: [router], stubs: { RouterLink: true } } })
     await flushPromises()
@@ -236,7 +245,7 @@ describe('the Save control', () => {
 
   it('says so when a label no longer exists rather than showing someone else’s', async () => {
     vi.stubGlobal('fetch', respond({ error: 'Not found' }, false, 404))
-    const wrapper = await mountAt('/labels/gone')
+    const wrapper = await mountAt('/labels/dead00000000000000000000')
     expect(wrapper.find('[role="alert"]').text()).toContain('no longer exists')
   })
 
@@ -245,7 +254,7 @@ describe('the Save control', () => {
     // window went on saying "Saved label", the route's own title, beside a
     // message saying the opposite.
     vi.stubGlobal('fetch', respond({ error: 'Not found' }, false, 404))
-    await mountAt('/labels/gone')
+    await mountAt('/labels/dead00000000000000000000')
     expect(useLabelDocumentStore().savedId, 'the premise: nothing is attached').toBeNull()
     expect(titleOverride()).toBe('New label')
   })
@@ -302,7 +311,7 @@ describe('at the cap', () => {
 
   it('holds back Save as new, and says why beside it', async () => {
     serve(1000, FULL)
-    const wrapper = await mountAt('/labels/abc123')
+    const wrapper = await mountAt('/labels/abc123000000000000000000')
     const saveAs = wrapper.get('[data-save-as]')
     expect(saveAs.attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-save-as-reason]').text()).toBe(
@@ -321,7 +330,7 @@ describe('at the cap', () => {
       return { ok: true, status: 200, json: async () => body } as unknown as Response
     })
     vi.stubGlobal('fetch', fetchMock)
-    const wrapper = await mountAt('/labels/abc123')
+    const wrapper = await mountAt('/labels/abc123000000000000000000')
     expect(wrapper.get('[data-save-as]').attributes('disabled')).toBeDefined()
 
     count = 999
@@ -333,7 +342,7 @@ describe('at the cap', () => {
 
   it('offers Save as new with a place left', async () => {
     serve(999, { status: 201, body: SAVED })
-    const wrapper = await mountAt('/labels/abc123')
+    const wrapper = await mountAt('/labels/abc123000000000000000000')
     expect(wrapper.get('[data-save-as]').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-save-as-reason]').exists()).toBe(false)
   })
@@ -341,7 +350,7 @@ describe('at the cap', () => {
   it('offers it where the count could not be read, and leaves the refusal to the server', async () => {
     // A guess cannot be allowed to disable a save that would have worked.
     vi.stubGlobal('fetch', respond(SAVED))
-    const wrapper = await mountAt('/labels/abc123')
+    const wrapper = await mountAt('/labels/abc123000000000000000000')
     expect(wrapper.get('[data-save-as]').attributes('disabled')).toBeUndefined()
   })
 
@@ -424,16 +433,16 @@ describe('a Save writes only to the label on screen', () => {
     // document." and left the previous label attached — so a Save from there
     // issued a PUT over the record the user believed they had left.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
-    expect(useLabelDocumentStore().savedId).toBe('abc123')
+    expect(useLabelDocumentStore().savedId).toBe('abc123000000000000000000')
 
-    await router.push('/labels/zzz999')
-    ;(await fetches.next('GET', '/api/labels/zzz999')).release({
+    await router.push('/labels/fff999000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/fff999000000000000000000')).release({
       status: 404,
       body: { error: 'Not found' },
     })
@@ -448,7 +457,7 @@ describe('a Save writes only to the label on screen', () => {
     await flushPromises()
     await wrapper.get('[data-save]').trigger('click')
     const save = await fetches.next('POST', '/api/labels')
-    expect(save, 'a Save creates rather than replacing abc123').toBeDefined()
+    expect(save, 'a Save creates rather than replacing abc123000000000000000000').toBeDefined()
     expect(fetches.calls.some((c) => c.method === 'PUT')).toBe(false)
   })
 
@@ -457,15 +466,15 @@ describe('a Save writes only to the label on screen', () => {
     // one the URL names, and a Save from there would still have replaced the
     // label left behind.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
 
-    await router.push('/labels/zzz999')
-    ;(await fetches.next('GET', '/api/labels/zzz999')).release({
+    await router.push('/labels/fff999000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/fff999000000000000000000')).release({
       status: 500,
       body: { error: 'Internal server error' },
     })
@@ -485,10 +494,10 @@ describe('a Save writes only to the label on screen', () => {
     // just written, and `router.replace` moved the URL back to it. The next
     // Save then wrote the next label's content over the first.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
 
@@ -496,30 +505,32 @@ describe('a Save writes only to the label on screen', () => {
     store.savedName = 'Granola 340g, renamed'
     await flushPromises()
     await wrapper.get('[data-save]').trigger('click')
-    const save = await fetches.next('PUT', '/api/labels/abc123')
+    const save = await fetches.next('PUT', '/api/labels/abc123000000000000000000')
 
-    await router.push('/labels/def456')
-    ;(await fetches.next('GET', '/api/labels/def456')).release({
+    await router.push('/labels/def456000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/def456000000000000000000')).release({
       status: 200,
-      body: label('def456', 'Oat bar'),
+      body: label('def456000000000000000000', 'Oat bar'),
     })
     await flushPromises()
-    expect(store.savedId).toBe('def456')
+    expect(store.savedId).toBe('def456000000000000000000')
 
-    save.release({ status: 200, body: label('abc123', 'Granola 340g, renamed') })
+    save.release({ status: 200, body: label('abc123000000000000000000', 'Granola 340g, renamed') })
     await flushPromises()
 
-    expect(store.savedId, 'the label on screen stays attached to its own record').toBe('def456')
+    expect(store.savedId, 'the label on screen stays attached to its own record').toBe(
+      'def456000000000000000000',
+    )
     expect(store.savedName).toBe('Oat bar')
     expect(router.currentRoute.value.path, 'and the URL stays where the user went').toBe(
-      '/labels/def456',
+      '/labels/def456000000000000000000',
     )
   })
 
   it('is not fooled by a round trip back to the URL it was made at', async () => {
     // The first fix compared the route's path, and a path can be returned to.
-    // Save at `/labels/new`, open `abc123` while it is in flight, come back to
-    // `/labels/new`: the late answer found the same path, attached abc123's
+    // Save at `/labels/new`, open `abc123000000000000000000` while it is in flight, come back to
+    // `/labels/new`: the late answer found the same path, attached abc123000000000000000000's
     // content to the record just created, and the next Save wrote it there.
     // Found by review of that fix.
     const fetches = scripted()
@@ -531,10 +542,10 @@ describe('a Save writes only to the label on screen', () => {
     await wrapper.get('[data-save]').trigger('click')
     const save = await fetches.next('POST', '/api/labels')
 
-    await router.push('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    await router.push('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
     await router.push('/labels/new')
@@ -549,32 +560,35 @@ describe('a Save writes only to the label on screen', () => {
 
   it('is not fooled by a round trip through another saved label', async () => {
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
     const store = useLabelDocumentStore()
     store.savedName = 'Granola 340g, renamed'
     await flushPromises()
     await wrapper.get('[data-save]').trigger('click')
-    const save = await fetches.next('PUT', '/api/labels/abc123')
+    const save = await fetches.next('PUT', '/api/labels/abc123000000000000000000')
 
-    await router.push('/labels/def456')
-    ;(await fetches.next('GET', '/api/labels/def456')).release({
+    await router.push('/labels/def456000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/def456000000000000000000')).release({
       status: 200,
-      body: label('def456', 'Oat bar'),
+      body: label('def456000000000000000000', 'Oat bar'),
     })
     await flushPromises()
-    await router.push('/labels/abc123')
+    await router.push('/labels/abc123000000000000000000')
     await flushPromises()
-    // abc123 is being read again, and def456's content is still what is held.
+    // abc123000000000000000000 is being read again, and def456000000000000000000's content is still what is held.
 
-    save.release({ status: 200, body: label('abc123', 'Granola 340g, renamed') })
+    save.release({ status: 200, body: label('abc123000000000000000000', 'Granola 340g, renamed') })
     await flushPromises()
 
-    expect(store.savedId, 'def456’s content is not marked as abc123, saved').toBe('def456')
+    expect(
+      store.savedId,
+      'def456000000000000000000’s content is not marked as abc123000000000000000000, saved',
+    ).toBe('def456000000000000000000')
     expect(store.savedName).toBe('Oat bar')
   })
 
@@ -584,23 +598,23 @@ describe('a Save writes only to the label on screen', () => {
     // generation too, the late answer re-attached the document to the record
     // and moved the user back to a URL they had left.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
     const store = useLabelDocumentStore()
     store.savedName = 'Granola 340g, renamed'
     await flushPromises()
     await wrapper.get('[data-save]').trigger('click')
-    const save = await fetches.next('PUT', '/api/labels/abc123')
+    const save = await fetches.next('PUT', '/api/labels/abc123000000000000000000')
 
     await router.push('/labels/new')
     await flushPromises()
     expect(store.savedId).toBeNull()
 
-    save.release({ status: 200, body: label('abc123', 'Granola 340g, renamed') })
+    save.release({ status: 200, body: label('abc123000000000000000000', 'Granola 340g, renamed') })
     await flushPromises()
 
     expect(store.savedId, 'still a new document').toBeNull()
@@ -660,29 +674,29 @@ describe('a Save writes only to the label on screen', () => {
     // with no message. A document is superseded when another is asked for,
     // not when the other arrives. Found by review.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
     const store = useLabelDocumentStore()
     store.savedName = 'Granola 340g, renamed'
     await flushPromises()
     await wrapper.get('[data-save]').trigger('click')
-    const save = await fetches.next('PUT', '/api/labels/abc123')
+    const save = await fetches.next('PUT', '/api/labels/abc123000000000000000000')
 
-    await router.push('/labels/def456')
-    const opening = await fetches.next('GET', '/api/labels/def456')
-    save.release({ status: 200, body: label('abc123', 'Granola 340g, renamed') })
+    await router.push('/labels/def456000000000000000000')
+    const opening = await fetches.next('GET', '/api/labels/def456000000000000000000')
+    save.release({ status: 200, body: label('abc123000000000000000000', 'Granola 340g, renamed') })
     await flushPromises()
     expect(router.currentRoute.value.path, 'still where the user asked to go').toBe(
-      '/labels/def456',
+      '/labels/def456000000000000000000',
     )
 
-    opening.release({ status: 200, body: label('def456', 'Oat bar') })
+    opening.release({ status: 200, body: label('def456000000000000000000', 'Oat bar') })
     await flushPromises()
-    expect(store.savedId).toBe('def456')
+    expect(store.savedId).toBe('def456000000000000000000')
   })
 
   it('keeps a rename typed while its Save was out, as unsaved', async () => {
@@ -739,22 +753,22 @@ describe('a Save writes only to the label on screen', () => {
     // review, and worse than the defect it replaced: that one at least showed
     // the error, if over the wrong label. It is said now, naming its own.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
 
     useLabelDocumentStore().savedName = 'Granola 340g, renamed'
     await flushPromises()
     await wrapper.get('[data-save]').trigger('click')
-    const save = await fetches.next('PUT', '/api/labels/abc123')
+    const save = await fetches.next('PUT', '/api/labels/abc123000000000000000000')
 
-    await router.push('/labels/def456')
-    ;(await fetches.next('GET', '/api/labels/def456')).release({
+    await router.push('/labels/def456000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/def456000000000000000000')).release({
       status: 200,
-      body: label('def456', 'Oat bar'),
+      body: label('def456000000000000000000', 'Oat bar'),
     })
     await flushPromises()
 
@@ -763,7 +777,9 @@ describe('a Save writes only to the label on screen', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(
       '“Granola 340g, renamed” was not saved: Internal server error. Its changes were not written.',
     )
-    expect(useLabelDocumentStore().savedId, 'and Oat bar is untouched').toBe('def456')
+    expect(useLabelDocumentStore().savedId, 'and Oat bar is untouched').toBe(
+      'def456000000000000000000',
+    )
   })
 
   it('does not name the previous label while the next one is opening', async () => {
@@ -771,10 +787,10 @@ describe('a Save writes only to the label on screen', () => {
     // "Granola 340g" and "Saved" — a document identity asserted about something
     // no longer on screen. Disabled, so nothing could be lost; still untrue.
     const fetches = scripted()
-    const { router, wrapper } = await openAt('/labels/abc123')
-    ;(await fetches.next('GET', '/api/labels/abc123')).release({
+    const { router, wrapper } = await openAt('/labels/abc123000000000000000000')
+    ;(await fetches.next('GET', '/api/labels/abc123000000000000000000')).release({
       status: 200,
-      body: label('abc123', 'Granola 340g'),
+      body: label('abc123000000000000000000', 'Granola 340g'),
     })
     await flushPromises()
     // The premise: the opened label is named, and says it is saved.
@@ -783,16 +799,16 @@ describe('a Save writes only to the label on screen', () => {
     expect(wrapper.find('[data-save-state]').text()).toBe('Saved')
     expect(titleOverride()).toBe('Granola 340g')
 
-    await router.push('/labels/def456')
+    await router.push('/labels/def456000000000000000000')
     await flushPromises()
-    expect(name(), 'the name field names nothing while def456 is read').toBe('')
+    expect(name(), 'the name field names nothing while def456000000000000000000 is read').toBe('')
     expect(wrapper.find('[data-save-state]').exists()).toBe(false)
     expect(wrapper.get('[data-save]').text()).toBe('Save')
     expect(titleOverride()).toBe('Opening a label')
 
-    ;(await fetches.next('GET', '/api/labels/def456')).release({
+    ;(await fetches.next('GET', '/api/labels/def456000000000000000000')).release({
       status: 200,
-      body: label('def456', 'Oat bar'),
+      body: label('def456000000000000000000', 'Oat bar'),
     })
     await flushPromises()
     expect(name()).toBe('Oat bar')

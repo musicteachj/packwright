@@ -495,9 +495,31 @@ describe('/api/labels', () => {
     await LabelDocument.createIndexes()
     const indexes = await LabelDocument.collection.indexes()
     const ttl = indexes.filter((index) => index.expireAfterSeconds !== undefined)
-    expect(ttl).toHaveLength(1)
-    expect(ttl[0]?.key).toEqual({ updatedAt: 1 })
-    expect(ttl[0]?.expireAfterSeconds).toBe(604800)
+    expect(ttl.find((index) => index.key.updatedAt === 1)?.expireAfterSeconds).toBe(604800)
+  })
+
+  it('expires a label thirty days after it was first saved, however often it is saved', async () => {
+    // The seven days above restart on every save, so without this a label saved once a week
+    // was public text on this domain for good. Asserted on the index, as above.
+    await LabelDocument.createIndexes()
+    const indexes = await LabelDocument.collection.indexes()
+    const ttl = indexes.filter((index) => index.expireAfterSeconds !== undefined)
+    expect(ttl.map((index) => index.key)).toEqual(
+      expect.arrayContaining([{ updatedAt: 1 }, { createdAt: 1 }]),
+    )
+    expect(ttl.find((index) => index.key.createdAt === 1)?.expireAfterSeconds).toBe(2_592_000)
+  })
+
+  it('keeps the first save\u2019s date through a replace, so the thirty days cannot restart', async () => {
+    const created = await supertest(app()).post('/api/labels').send(A_LABEL)
+    const { id, editToken } = created.body as { id: string; editToken: string }
+    const first = (await LabelDocument.findById(id).lean())!.createdAt
+    const put = await supertest(app())
+      .put(`/api/labels/${id}`)
+      .set('X-Edit-Token', editToken)
+      .send({ ...A_LABEL, name: 'Renamed' })
+    expect(put.status).toBe(200)
+    expect((await LabelDocument.findById(id).lean())!.createdAt).toEqual(first)
   })
 
   it('reads one label in full', async () => {

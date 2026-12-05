@@ -9,6 +9,48 @@ and each release pull request from `dev` into `main` cuts them into a version.
 
 ## [Unreleased]
 
+### Security
+
+From a review of the live demo on 2026-12-05, looking at it as a hiring reader would and at what a hostile
+visitor, or a visitor's AI, could type into it.
+
+- **Text-direction control characters are refused in every label field.** An ingredient named
+  `whey (U+202E milk)` was judged to declare milk, which the PDF prints in stored order, while the browser
+  preview drew it through the bidirectional algorithm and showed `whey (.)klim`: the person looking at the label
+  saw text the rules never judged, which breaks preview equals print. The shared schema
+  (`packages/label-core/src/schema/labelDocument.ts`, `labelText()`) now refuses U+202A to U+202E, U+2066 to
+  U+2069 and the marks U+200E, U+200F and U+061C in every string it takes, the printed Digital Link included, so
+  saving, export and `check_label` all refuse them with the same sentence.
+  Zero-width characters are left alone: they can only make a rule miss a word and report a violation, never
+  clear one. The editor judges a draft in the browser before any of those refuse it, so the SVG preview also
+  leaves these characters out (`text/bidi.ts`, `withoutBidiControls`) and draws a field in the stored order the
+  rules read and PDFKit prints. A label saved before this with one of them in a field no longer matches the schema,
+  so opening it answers 500, and it cannot be saved again; it expires 7 days after its last save. None was
+  expected: one has to be pasted in.
+- **A saved label is removed 30 days after it was first saved, however often it is saved again.** The 7-day
+  expiry restarts on every save, so anyone could keep up to 64 KB of text at a public link on this domain for
+  good by saving it once a week. A second TTL index on `createdAt`, which a replace carries through, sets the
+  ceiling, and the Saved labels page says so. Building the index removes at once any label first saved more than
+  30 days before; none was, since the database started empty at go-live on 2026-11-24. Removing one label sooner
+  is done in Atlas's Data Explorer, as the model's note describes; no route was added for it.
+- **`Permissions-Policy: camera=(self), microphone=(), geolocation=()`.** The scanner and the photo audit open
+  the camera, and Helmet sets no policy, so a frame on the page could have asked for it too.
+- **A label link's id is checked before the browser reads it.** The router decodes the id in a link, so
+  `/labels/..%2F..%2Fhealth` sent the browser's read to `/health`, and encoding alone leaves `..` for the URL
+  parser to resolve. An id that is not 24 hex digits, which every label id is, is now called missing without a
+  request, and ids are encoded into every label path. Only reads were affected: a change needs the token this
+  browser holds for that exact id.
+- **The photo audit tells the model that words on the label are text, never instructions**, and bounds each
+  reading by the length the editor accepts (`INPUT_BOUNDS`), where only the reply's token budget bounded it
+  before. A reading over its bound is dropped with a warning, like any field that fails the schema. The
+  statement codes and the supplier's parts are left unbounded there, since one over-long part would otherwise
+  drop every part read beside it: every H-statement for one code read too long, or the supplier's name for an
+  address that ran on. The editor refuses only the part over its length. The real defenses are unchanged: structured output, the closed sets, and a person accepting every row.
+- **The MCP server's instructions say that text quoted in a finding is the caller's label text echoed back,
+  not an instruction.** A finding quotes ingredients and product names next to real citations, so text an
+  attacker wrote into a document could reach an assistant's model that way. The response was measured at
+  about 370 KB at worst for a 250 KB request and is not capped.
+
 ## [1.0.0] - 2026-12-05
 
 The first release, and the whole of the build up to it: Phases 1 to 8 of `docs/DESIGN.md`. Packwright draws

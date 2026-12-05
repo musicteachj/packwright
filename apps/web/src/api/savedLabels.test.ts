@@ -24,6 +24,7 @@ const respond = (status: number, body?: unknown) =>
 /** Label ids as the server mints them: an ObjectId's 24 hex digits. */
 const OLDER = '64b7f0000000000000000001'
 const NEWER = '64b7f0000000000000000002'
+const AN_ID = OLDER
 const A_LABEL = { id: OLDER, name: 'X', labelType: 'gs1-retail', createdAt: 'a', updatedAt: 'b' }
 const AN_INPUT = {
   name: 'X',
@@ -191,7 +192,7 @@ describe('the saved-labels client', () => {
     const fetchMock = respond(200, A_LABEL)
     vi.stubGlobal('fetch', fetchMock)
 
-    await readLabel('abc')
+    await readLabel(AN_ID)
     await createLabel(AN_INPUT)
     await replaceLabel('abc', AN_INPUT)
     await deleteLabel('abc')
@@ -199,12 +200,25 @@ describe('the saved-labels client', () => {
     expect(
       fetchMock.mock.calls.map(([url, init]) => `${(init as RequestInit)?.method ?? 'GET'} ${url}`),
     ).toEqual([
-      'GET /api/labels/abc',
+      `GET /api/labels/${AN_ID}`,
       'POST /api/labels',
       'PUT /api/labels/abc',
       'DELETE /api/labels/abc',
     ])
   })
+
+  it.each(['../../health', '..', '.', 'abc'])(
+    'reads no other path for a link whose id is %j, and calls that label missing',
+    async (id) => {
+      // The router hands over its parameter decoded, so `/labels/..%2F..%2Fhealth` arrives as
+      // `../../health`, and `/labels/%2E%2E` as `..`, which encoding leaves for the URL parser
+      // to resolve out of `/api/labels`.
+      const fetchMock = respond(200, A_LABEL)
+      vi.stubGlobal('fetch', fetchMock)
+      expect((await rejection(readLabel(id))).isMissing).toBe(true)
+      expect(fetchMock).not.toHaveBeenCalled()
+    },
+  )
 
   describe('the edit token', () => {
     it('is kept when a label is created, and not handed to the caller', async () => {
@@ -227,10 +241,10 @@ describe('the saved-labels client', () => {
     })
 
     it('is not sent with a read, and no other label’s is sent with a change', async () => {
-      holdLabel('mine', 'the-token')
+      holdLabel(AN_ID, 'the-token')
       const fetchMock = respond(200, A_LABEL)
       vi.stubGlobal('fetch', fetchMock)
-      await readLabel('mine')
+      await readLabel(AN_ID)
       await replaceLabel('theirs', AN_INPUT)
       expect(headersOf(fetchMock.mock.calls[0])).not.toHaveProperty(EDIT_TOKEN_HEADER)
       expect(headersOf(fetchMock.mock.calls[1])).not.toHaveProperty(EDIT_TOKEN_HEADER)
@@ -284,10 +298,10 @@ describe('the saved-labels client', () => {
 
   it('tells a label that is gone from a request the server could not read', async () => {
     vi.stubGlobal('fetch', respond(404, { error: 'Not found' }))
-    expect((await rejection(readLabel('abc'))).isMissing).toBe(true)
+    expect((await rejection(readLabel(AN_ID))).isMissing).toBe(true)
 
     vi.stubGlobal('fetch', respond(500, { error: 'Internal server error' }))
-    expect((await rejection(readLabel('abc'))).isMissing).toBe(false)
+    expect((await rejection(readLabel(AN_ID))).isMissing).toBe(false)
   })
 
   it('keeps the real failure when the body is not JSON', async () => {

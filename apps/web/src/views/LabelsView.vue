@@ -8,7 +8,8 @@
  * label can be changed only with the edit token its creator was handed, and the
  * list is of the labels this browser holds tokens for (`api/heldLabels.ts`).
  * The page says so in plain words, along with the two ways a label leaves it:
- * clearing the browser's storage, and expiry seven days after its last change.
+ * clearing the browser's storage, and expiry seven days after its last change (thirty after
+ * its first save at the latest).
  *
  * Deliberately thin: name, kind, when it last changed, and the two things you
  * can do with it. The list endpoint omits each label's `data`, so this page
@@ -149,8 +150,8 @@ onMounted(load)
       <p class="text-chrome-400 max-w-2xl text-sm leading-relaxed" data-labels-ownership>
         A label can be changed or deleted only from the browser that saved it. Clearing this
         browser's storage loses that for good, though anyone with a label's link can still open it.
-        Labels are removed 7 days after their last change. They're stored in MongoDB Atlas, and
-        Packwright runs on AWS.
+        Labels are removed 7 days after their last change, and 30 days after they were first saved
+        at the latest. They're stored in MongoDB Atlas, and Packwright runs on AWS.
       </p>
       <!--
         A count of labels, not a measurement, so it is set in the sentence's own

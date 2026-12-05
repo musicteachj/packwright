@@ -216,7 +216,25 @@ export const listLabels = async (): Promise<LabelList> => {
 export const readLabelCount = async (): Promise<LabelCount | null> =>
   countIn((await request(BASE)) as { cap?: unknown; count?: unknown })
 
-export const readLabel = (id: string) => request(`${BASE}/${id}`) as Promise<SavedLabel>
+/** One label's address, its id kept to one path segment. */
+const labelUrl = (id: string): string => `${BASE}/${encodeURIComponent(id)}`
+
+/** A label's id as the server makes them: twelve random bytes, written as 24 hex digits. */
+const LABEL_ID = /^[0-9a-f]{24}$/i
+
+/**
+ * Reads a label, by an id that came from a link.
+ *
+ * The id arrives from the route, which Vue Router has already decoded, so a link to
+ * `/labels/..%2F..%2Fhealth` sent this browser's read to `/health`. Encoding alone is not
+ * enough, since it leaves `.` and `..` as they are and the URL parser then resolves them. So an
+ * id that is not one the server could have made is refused here as missing, without a request,
+ * which is how the server would have answered it (portfolio review, 2026-12-05).
+ */
+export const readLabel = async (id: string): Promise<SavedLabel> => {
+  if (!LABEL_ID.test(id)) throw new SavedLabelError('Not found', 404)
+  return (await request(labelUrl(id))) as SavedLabel
+}
 
 /** Whether this browser can change label `id`: it saved it, and still holds its token. */
 export const canChangeLabel = (id: string): boolean => editTokenFor(id) !== undefined
@@ -238,7 +256,7 @@ export const createLabel = async (input: SavedLabelInput): Promise<SavedLabel> =
 }
 
 export const replaceLabel = (id: string, input: SavedLabelInput) =>
-  request(`${BASE}/${id}`, {
+  request(labelUrl(id), {
     method: 'PUT',
     body: JSON.stringify(input),
     headers: tokenHeader(id),
@@ -247,7 +265,7 @@ export const replaceLabel = (id: string, input: SavedLabelInput) =>
 /** Deletes a label, and lets go of its token once it is gone, however it went. */
 export const deleteLabel = async (id: string): Promise<void> => {
   try {
-    await request(`${BASE}/${id}`, { method: 'DELETE', headers: tokenHeader(id) })
+    await request(labelUrl(id), { method: 'DELETE', headers: tokenHeader(id) })
   } catch (caught) {
     if (caught instanceof SavedLabelError && caught.isMissing) forgetLabels([id])
     throw caught

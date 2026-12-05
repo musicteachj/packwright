@@ -129,7 +129,7 @@ describe('the saved labels list', () => {
     vi.stubGlobal('fetch', respond({ labels: rows, cap: 200, count: 2 }))
     const wrapper = await mountList()
     expect(wrapper.get('[data-labels-ownership]').text()).toBe(
-      "A label can be changed or deleted only from the browser that saved it. Clearing this browser's storage loses that for good, though anyone with a label's link can still open it. Labels are removed 7 days after their last change. They're stored in MongoDB Atlas, and Packwright runs on AWS.",
+      "A label can be changed or deleted only from the browser that saved it. Clearing this browser's storage loses that for good, though anyone with a label's link can still open it. Labels are removed 7 days after their last change, and 30 days after they were first saved at the latest. They're stored in MongoDB Atlas, and Packwright runs on AWS.",
     )
   })
 
