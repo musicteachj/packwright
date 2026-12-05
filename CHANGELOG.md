@@ -1,12 +1,23 @@
 # Changelog
 
-All notable changes to this project are recorded here. Format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-This is a development log first and a release log second — entries accumulate under Unreleased and are cut
-into a version only when there is a reason to.
+This is a development log first and a release log second. Entries accumulate under **Unreleased** on `dev`,
+and each release pull request from `dev` into `main` cuts them into a version.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-05
+
+The first release, and the whole of the build up to it: Phases 1 to 8 of `docs/DESIGN.md`. Packwright draws
+GS1 retail (UPC-A), GHS chemical (EU CLP, and US OSHA in part) and US FDA food labels to millimeter geometry,
+renders the browser preview and the PDF export from the same resolved layout, and checks each label against the
+rules it implements, citing the provision behind every finding. Around the engine are the editor, the rules
+page, the barcode scanner, saved labels, the photo audit (the model reads, the rules judge) and the read-only
+MCP server at `/mcp`. It went live at https://packwright.jameslittlefield.net on 2026-11-23. Everything below
+accumulated under Unreleased while it was built, so it reads as a development log rather than as release notes.
 
 ### Added
 
