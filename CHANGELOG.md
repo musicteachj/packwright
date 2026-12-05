@@ -19,6 +19,16 @@ page, the barcode scanner, saved labels, the photo audit (the model reads, the r
 MCP server at `/mcp`. It went live at https://packwright.jameslittlefield.net on 2026-11-23. Everything below
 accumulated under Unreleased while it was built, so it reads as a development log rather than as release notes.
 
+### Security
+
+- **The lockfile is past the dependency advisories that failed CI's audit on 2026-12-05.** `npm audit
+  --audit-level=high` began failing on every pull request when advisories were published for `ws` (high, memory
+  exhaustion through unbounded pong replies) and `cross-spawn` (critical). Both are reached only through
+  development tools (jsdom, ESLint, Vue Test Utils), never the production image. `npm audit fix` moves `ws` to
+  8.23.1, `cross-spawn` to 7.1.2 and `minimatch` to 11.0.10, with no change to `package.json`. Eight moderate
+  advisories and one low remain, which `npm audit fix` left in place, below the gate's level. Two of them reach
+  production: `@hono/node-server` (moderate, through the MCP server package) and `esbuild` (low).
+
 ### Added
 
 - **The deploy job, and the ECS files it deploys.** `ci.yml` gains a `deploy` job that runs on a push to
