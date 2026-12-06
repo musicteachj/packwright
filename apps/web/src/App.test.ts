@@ -17,7 +17,7 @@ import { DEFAULT_TITLE } from './documentTitle'
 import { createAppRouter } from './router'
 
 const SAVED = {
-  id: 'abc123',
+  id: 'abc123000000000000000000',
   name: 'Granola 340g',
   labelType: 'gs1-retail',
   stock: { widthMm: 60, heightMm: 40, marginMm: 3 },
@@ -122,12 +122,12 @@ describe('the window title', () => {
 
 describe('the window title of a saved label', () => {
   it('is the label’s name, which the editor knows and its route does not', async () => {
-    await mountAt('/labels/abc123')
+    await mountAt('/labels/abc123000000000000000000')
     expect(document.title).toBe('Granola 340g · Packwright')
   })
 
   it('goes back to the route’s own once the editor is left', async () => {
-    const { router } = await mountAt('/labels/abc123')
+    const { router } = await mountAt('/labels/abc123000000000000000000')
     await router.push('/rules')
     await flushPromises()
     expect(document.title).toBe('Rules · Packwright')
@@ -165,7 +165,7 @@ describe('focus', () => {
     const { router, wrapper } = await mountAt('/labels/new')
     const name = wrapper.get('#field-label-name').element as HTMLInputElement
     name.focus()
-    await router.replace('/labels/abc123')
+    await router.replace('/labels/abc123000000000000000000')
     await flushPromises()
     expect(document.activeElement).toBe(name)
   })

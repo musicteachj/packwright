@@ -513,7 +513,7 @@ interface should look exacting.
 | Route | Purpose |
 |---|---|
 | `/` | Landing, the portfolio front door. Three labels (GS1, GHS, FDA food) rendered live in the page by the same engines the PDF export uses, and a grid of dimensions traced to their sources. |
-| `/labels` | Saved labels: the labels this browser saved, one row each with its name, type, date and a Delete that confirms inline. The app keeps 1,000 labels and removes each one 7 days after its last change. |
+| `/labels` | Saved labels: the labels this browser saved, one row each with its name, type, date and a Delete that confirms inline. The app keeps 1,000 labels and removes each one 7 days after its last change, and 30 days after it was first saved at the latest. |
 | `/labels/new` | The editor, on a new, unsaved document: the GS1 starter label on a fresh load, or otherwise whatever the editor last held, unnamed and no longer attached to a saved label. The audit's "Open in the editor" also lands here. The label type is chosen with the select in the editor header. |
 | `/labels/:id` | **The editor**, on a saved label. This is the app. Only the browser that saved a label can change it; anyone else can Save as new. |
 | `/audit` | Photo or camera label audit (mobile-first), with a sample label that needs no audit key. |
@@ -816,8 +816,12 @@ through the load balancer.
     it can only be read by its link until it expires.
   - Check the expiry index exists once the task is up: `db.labeldocuments.getIndexes()` should show
     `{ updatedAt: 1 }` with `expireAfterSeconds: 604800` (7 days, since 2026-11-21, when the cap rose to 1,000
-    labels of at most 64 KB each). Mongoose builds it when the server connects
+    labels of at most 64 KB each), and `{ createdAt: 1 }` with `expireAfterSeconds: 2592000` (30 days from the
+    first save, which no later save restarts, since the portfolio review of 2026-12-05). Mongoose builds both when
+    the server connects
     and reports a failure only as an event nothing listens to, so a label would simply never expire.
+  - Since 2026-12-05 every field has invisible characters (Unicode's Default_Ignorable_Code_Point) removed when it is
+    parsed, on the way in and on every read, so a label saved earlier with one still opens, without it.
   - `TRUST_PROXY_HOPS=1` governs the saved-label write limits too: unset, the world shares one address's ten new
     labels an hour. Leave `LABEL_CREATES_PER_HOUR` unset in production; it exists for the end-to-end suite.
 - **`/mcp` (recorded 2026-10-10, stage 18 of `docs/plans/2026-10-10-mcp.md`).** Six things, each of which

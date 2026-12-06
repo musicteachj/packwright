@@ -11,6 +11,7 @@
 
 import { roundTo } from '../geometry/units'
 import type { Certifies, Citation, Finding, Measurement, Severity } from '../types/index'
+import { withInvisibleCharactersShown } from '../text/invisibleCharacters'
 import { severitiesOf, type Rule } from './types'
 
 interface FindingInputBase {
@@ -45,12 +46,24 @@ export function finding(rule: Rule, input: FindingInput): Finding {
     )
   }
 
+  // Every door removes invisible characters before the rules see a document
+  // (`text/invisibleCharacters.ts`). The one string left as written is a printed Digital Link,
+  // where such a character is the defect, so a quote shows each one as a visible marker rather
+  // than removing it (which hid the defect) or echoing it (which reordered the message on screen,
+  // and could carry hidden text to an assistant through `/mcp`).
   const common = {
     code: input.code,
-    message: input.message,
+    message: withInvisibleCharactersShown(input.message),
     citation: input.citation ?? rule.citation,
     ...(input.elementId === undefined ? {} : { elementId: input.elementId }),
-    ...(input.measurement === undefined ? {} : { measurement: input.measurement }),
+    ...(input.measurement === undefined
+      ? {}
+      : {
+          measurement: {
+            actual: withInvisibleCharactersShown(input.measurement.actual),
+            required: withInvisibleCharactersShown(input.measurement.required),
+          },
+        }),
   }
 
   // Branched rather than spread, because the discrimination is the point: one

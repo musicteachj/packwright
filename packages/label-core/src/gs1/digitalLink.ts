@@ -12,6 +12,7 @@
  * an attribute in the query string.
  */
 
+import { trimWhiteSpace } from '../text/invisibleCharacters'
 import { CSET_82_CLASS, getAiSpec, listAiSpecs, validateAiValue } from './applicationIdentifiers'
 import { GS1_KEY_LENGTHS, isValidCheckDigit, normaliseToGtin14 } from './checkDigit'
 import type { Gs1Element } from './elementString'
@@ -615,7 +616,9 @@ export function splitWebAddress(
  * label's barcode carries.
  */
 export function parseDigitalLinkUri(printed: string): ParsedDigitalLink {
-  const uri = printed.trim()
+  // White space only: `String.prototype.trim` also removed a byte order mark, so a link that
+  // began with one parsed as though it did not (portfolio review, 2026-12-05).
+  const uri = trimWhiteSpace(printed)
   const match = splitWebAddress(uri)
   if (!match) {
     throw new DigitalLinkError(

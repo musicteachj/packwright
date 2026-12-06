@@ -104,6 +104,30 @@ export const LABEL_LIFETIME_SECONDS = 7 * 24 * 60 * 60
  */
 labelDocumentSchema.index({ updatedAt: 1 }, { expireAfterSeconds: LABEL_LIFETIME_SECONDS })
 
+/** The longest any label is kept, however often it is saved: thirty days, in seconds. */
+export const LABEL_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+
+/**
+ * Labels also expire thirty days after they were first saved, whatever happens to them since.
+ *
+ * **Why a second index.** The one above restarts on every save, so a label saved again within
+ * each seven days was kept for good, and anyone could hold up to 64 KB of text at a public link
+ * on this domain for as long as they cared to send a `PUT` a week (portfolio review,
+ * 2026-12-05). `createdAt` is carried through every replace (`labelDocumentRoutes.ts`), so this
+ * clock cannot be restarted. Mongo allows a TTL index on each of several fields, and a document
+ * goes when the first of them expires it.
+ *
+ * **Building it deletes at once** every label first saved more than thirty days before, however
+ * recently it was saved since, as the index above does for a last change past seven days. When
+ * it first shipped no label was that old: the demo's database started empty at go-live on
+ * 2026-11-24.
+ *
+ * **Removing one label before then** needs no route: in MongoDB Atlas, Data Explorer, the
+ * `labeldocuments` collection, filter `{ _id: ObjectId("<the id in the link>") }` and delete the
+ * document. A route for it would be one more thing on the public surface to guard.
+ */
+labelDocumentSchema.index({ createdAt: 1 }, { expireAfterSeconds: LABEL_MAX_AGE_SECONDS })
+
 export const LabelDocument = model('LabelDocument', labelDocumentSchema)
 
 /**

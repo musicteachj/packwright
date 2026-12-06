@@ -30,6 +30,62 @@ and each release pull request from `dev` into `main` cuts them into a version.
   spellings, except where a quoted regulatory text spells it so. `docs/BACKLOG.md`'s notice says the freeze has
   reached its end condition and that the archive step it promised is still to be decided.
 
+### Security
+
+From a review of the live demo on 2026-12-05, looking at it as a hiring reader would and at what a hostile
+visitor, or a visitor's AI, could type into it.
+
+- **Invisible characters are removed from every label field and from the editor's draft, and a false clearance
+  they caused is closed.** Three failures, one cause. An ingredient named `whey (U+202E milk)` was judged to declare
+  milk, which the PDF prints in stored order, while the browser preview drew it through the bidirectional algorithm
+  and showed `whey (.)klim`: the person looking at the label saw text the rules never judged, which breaks preview
+  equals print. The assortment statement rule of 21 CFR 101.100(a)(1), which bounds a name by anything that is not
+  a letter or digit, counted an invisible character as a boundary, so `May contain egg(U+200B)plant` was judged to
+  name egg while both renderers draw "eggplant": a false clearance, older than this review. And in the editor a
+  field of nothing but invisible characters was filled in to a rule while the preview drew nothing. The set
+  removed is Unicode's Default_Ignorable_Code_Point property: the text-direction controls and marks, the
+  zero-width characters, the soft hyphen, the byte order mark, the variation selectors and the combining grapheme
+  joiner (`text/invisibleCharacters.ts`). The shared schema (`labelText()`) removes them from every string it
+  takes but one, so what is saved, exported or checked through `check_label` is what is drawn and judged; a saved
+  label already holding one opens without it. The exception is a printed Digital Link sent to `check_label`, which
+  is judged as written: there an invisible character is the defect, and the Digital Link rule reports it. A
+  finding's quote shows such a character as a visible marker, `<U+202E>`, so the defect can be seen and nothing
+  hidden reaches an assistant through `/mcp`. The link is trimmed of exactly what `String.prototype.trim` removes
+  except a byte order mark: `trim`, which the schema, the Digital Link parser and the rule's quote all used,
+  removes one, so a link beginning with it was cleared, a false clearance older than this review. (Unicode's
+  White_Space set, tried first, would have cleared a link ending in U+0085 instead.) They are removed rather than refused,
+  because soft hyphens and zero-width spaces come in with text pasted from PDFs and nobody can find an invisible
+  character to delete it. The editor judges a draft in the browser without the schema, so its store now cleans
+  the draft once, where it is handed to layout, the rules and the save: the preview, every verdict and what is
+  marked saved are about the text the server will hold, while the form keeps what was typed. Save is not offered
+  for a name that is only invisible characters, and a name saved with one reads as saved afterward. The photo audit judges a reading the same way, and its
+  length bounds count the visible text. As defense in depth both renderers and the rule's word match also leave
+  them out, and the word match now counts a combining accent as part of its word, as the precomposed letter would
+  be.
+- **A saved label is removed 30 days after it was first saved, however often it is saved again.** The 7-day
+  expiry restarts on every save, so anyone could keep up to 64 KB of text at a public link on this domain for
+  good by saving it once a week. A second TTL index on `createdAt`, which a replace carries through, sets the
+  ceiling, and the Saved labels page says so. Building the index removes at once any label first saved more than
+  30 days before; none was, since the database started empty at go-live on 2026-11-24. Removing one label sooner
+  is done in Atlas's Data Explorer, as the model's note describes; no route was added for it.
+- **`Permissions-Policy: camera=(self), microphone=(), geolocation=()`.** The scanner and the photo audit open
+  the camera, and Helmet sets no policy, so a frame on the page could have asked for it too.
+- **A label's id is checked before the browser sends anything for it.** The router decodes the id in a link, so
+  `/labels/..%2F..%2Fhealth` sent the browser's read to `/health`, and encoding alone leaves `..` for the URL
+  parser to resolve. An id that is not 24 hex digits, which every label id is, is now called missing without a
+  request, for a read, a replace and a delete alike, so a request carrying an edit token can never be sent to
+  another path either; ids are also encoded into every label path.
+- **The photo audit tells the model that words on the label are text, never instructions**, and bounds each
+  reading by the length the editor accepts (`INPUT_BOUNDS`), where only the reply's token budget bounded it
+  before. A reading over its bound is dropped with a warning, like any field that fails the schema. The
+  statement codes and the supplier's parts are left unbounded there, since one over-long part would otherwise
+  drop every part read beside it: every H-statement for one code read too long, or the supplier's name for an
+  address that ran on. The editor refuses only the part over its length. The real defenses are unchanged: structured output, the closed sets, and a person accepting every row.
+- **The MCP server's instructions say that text quoted in a finding is the caller's label text echoed back,
+  not an instruction.** A finding quotes ingredients and product names next to real citations, so text an
+  attacker wrote into a document could reach an assistant's model that way. The response was measured at
+  about 370 KB at worst for a 250 KB request and is not capped.
+
 ## [1.0.0] - 2026-12-05
 
 The first release, and the whole of the build up to it: Phases 1 to 8 of `docs/DESIGN.md`. Packwright draws

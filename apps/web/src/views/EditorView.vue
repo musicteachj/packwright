@@ -40,7 +40,12 @@ import EditorFormRail from '../components/EditorFormRail.vue'
 import FindingsRail from '../components/FindingsRail.vue'
 import LabelCanvas from '../components/LabelCanvas.vue'
 import LabelTextView from '../components/LabelTextView.vue'
-import { blockingOmissions, labelFilename, type DeclinedFact } from '@packwright/label-core'
+import {
+  blockingOmissions,
+  labelFilename,
+  withoutInvisibleCharacters,
+  type DeclinedFact,
+} from '@packwright/label-core'
 import { DECLINED_FACT_FIELDS } from '../declinedFacts'
 import { useLabelDocumentStore } from '../stores/labelDocument'
 import { BUTTON, TOOLBAR_CONTROL } from '../components/chrome'
@@ -199,7 +204,8 @@ const saveError = ref<string | null>(null)
 const loadError = ref<string | null>(null)
 
 const savedInput = computed(() => ({
-  name: store.savedName.trim(),
+  // Without invisible characters, as the server stores it: a name of nothing but U+200B is blank.
+  name: withoutInvisibleCharacters(store.savedName).trim(),
   labelType: store.labelType,
   stock: JSON.parse(JSON.stringify(store.snapshot.stock)) as SavedLabelInput['stock'],
   data: JSON.parse(JSON.stringify(store.snapshot.data)) as unknown,
@@ -385,7 +391,8 @@ useDocumentTitle(() => {
   // Not the route's own title: at `/labels/:id` that says "Saved label", and an
   // open that failed has detached — the editor holds a new document there.
   if (store.savedId === null) return 'New label'
-  return store.savedName.trim() === '' ? 'Unnamed label' : store.savedName
+  const name = withoutInvisibleCharacters(store.savedName).trim()
+  return name === '' ? 'Unnamed label' : name
 })
 
 async function openFromRoute(id: string) {

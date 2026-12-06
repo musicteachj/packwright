@@ -1,4 +1,4 @@
-import { UPC_A_ELEMENTS, judgeLabel } from '@packwright/label-core'
+import { FDA_RESPONSIBLE_FIRM_MISSING, UPC_A_ELEMENTS, judgeLabel } from '@packwright/label-core'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useLabelDocumentStore } from './labelDocument'
@@ -213,5 +213,32 @@ describe('a document handed over from an audit', () => {
     // The first version cleared the baseline, which reads as "nothing to
     // defend" — the opposite of what its own comment claimed.
     expect(store.isDirty).toBe(true)
+  })
+})
+
+describe('a draft is laid out, judged and saved as the server will hold it', () => {
+  // The form keeps what was typed; layout, the rules and the save read it with every invisible
+  // character removed (portfolio review, 2026-12-05).
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('does not count a name of nothing but invisible characters as filled in', () => {
+    // Drawn as nothing, but not blank to `trim`: the firm rule cleared it on the draft.
+    const store = useLabelDocumentStore()
+    store.labelType = 'us-food'
+    store.foodData.responsibleFirm!.name = '\u200B\u2060'
+    expect(store.findings.map((f) => f.code)).toContain(FDA_RESPONSIBLE_FIRM_MISSING)
+  })
+
+  it('draws and saves an ingredient without a direction override in it', () => {
+    const store = useLabelDocumentStore()
+    store.labelType = 'us-food'
+    store.foodData.ingredients![0]!.name = 'whey (\u202Emilk)'
+    const drawn = store.layout!.primitives.flatMap((p) => (p.kind === 'text' ? [p.text] : []))
+    expect(drawn.join(' ')).toContain('whey (milk)')
+    expect(drawn.join(' ')).not.toMatch(/\p{Default_Ignorable_Code_Point}/u)
+    const saved = store.snapshot.data as { ingredients: { name: string }[] }
+    expect(saved.ingredients[0]!.name).toBe('whey (milk)')
+    // The form still holds what was typed.
+    expect(store.foodData.ingredients![0]!.name).toBe('whey (\u202Emilk)')
   })
 })

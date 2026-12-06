@@ -1033,6 +1033,19 @@ describe('findings from the phase 5 review', () => {
       ['egg', 'May also contain egg.', true],
       ['Brazil nuts', 'May also contain pecans or brazil nuts.', true],
       ['pecans', 'May also contain PECANS.', true],
+      // An invisible character is not a boundary: these print "eggplant" and "eggs" in both
+      // renderers, and the first cleared egg (portfolio review, 2026-12-05). A draft in the editor
+      // is judged before the schema refuses the character, so the rule has to see through it.
+      ['egg', 'May also contain egg\u200Bplant.', false],
+      ['egg', 'May also contain egg\u00ADplant.', false],
+      ['egg', 'May also contain \u2060egg\u2060.', true],
+      // Outside category Cf, and drawn as nothing all the same: why the set is the
+      // Default_Ignorable_Code_Point property.
+      ['egg', 'May also contain egg\uFE0Fplant.', false],
+      ['egg', 'May also contain egg\u034Fplant.', false],
+      // A combining accent belongs to its word, as the precomposed letter would.
+      ['cafe', 'May also contain cafe\u0301 au lait.', false],
+      ['cafe', 'May also contain café au lait.', false],
     ] as const)('names "%s" in "%s" only as a word of its own: %s', (name, statement, clears) => {
       // A bare substring cleared the first three, naming nothing the label declared.
       const codes = findingsFor(
@@ -1041,6 +1054,21 @@ describe('findings from the phase 5 review', () => {
       ).map((f) => f.code)
       expect(codes.includes(FDA_INGREDIENTS_EXEMPT)).toBe(clears)
       expect(codes.includes(FDA_ASSORTMENT_STATEMENT_INCOMPLETE)).toBe(!clears)
+    })
+
+    it('does not clear a statement against a name made only of invisible characters', () => {
+      // Blank to a reader, but not to `trim`: once the word match removed the character, the
+      // empty pattern matched any statement and the exemption cleared (portfolio review,
+      // 2026-12-05).
+      const codes = findingsFor(
+        {
+          ...US_FOOD_CONFORMANT.data,
+          ingredientsExemption: assortment('May contain walnuts.', ['\u200B', '\u00AD ']),
+        },
+        stock,
+      ).map((f) => f.code)
+      expect(codes).toContain(FDA_ASSORTMENT_STATEMENT_INCOMPLETE)
+      expect(codes).not.toContain(FDA_INGREDIENTS_EXEMPT)
     })
 
     it('withholds the exemption when the statement does not print', () => {

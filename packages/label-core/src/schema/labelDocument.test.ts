@@ -12,6 +12,8 @@ import {
   GhsRequest,
   LabelDocumentInput,
   NutritionFactsSchema,
+  INPUT_BOUNDS,
+  PrintedDigitalLink,
   toNutritionFacts,
 } from './labelDocument'
 
@@ -109,6 +111,88 @@ describe('LabelDocumentInput', () => {
     // this file exists to avoid, one level up.
     const covered = LabelDocumentInput.options.map((option) => option.shape.labelType.value)
     expect(covered.sort()).toEqual([...LABEL_TYPES].sort())
+  })
+})
+
+describe('invisible characters are removed from every field', () => {
+  // "whey (milk)" with a right-to-left override before "milk". The allergen rule reads the
+  // string and finds "milk"; a browser draws the preview through the bidirectional algorithm
+  // and shows "whey (.)klim". And "egg" with a zero-width space before "plant" was judged to
+  // name egg. Both found by the portfolio review of 2026-12-05. They are removed, not refused:
+  // nobody can find an invisible character to delete it, and soft hyphens and zero-width
+  // spaces come in with text pasted from PDFs.
+  const A_FOOD_LABEL = (ingredientName: string) => ({
+    name: 'Granola',
+    labelType: 'us-food',
+    stock: STOCK,
+    data: {
+      statementOfIdentity: 'Oat and almond granola',
+      netQuantity: { inchPound: 'NET WT 12 OZ' },
+      container: { shape: 'rectangular', widthMm: 120, heightMm: 240 },
+      ingredients: [
+        { name: 'oats', percentByWeight: 98 },
+        { name: ingredientName, percentByWeight: 2, allergen: 'milk' },
+      ],
+    },
+  })
+  const storedName = (ingredientName: string): unknown => {
+    const parsed = LabelDocumentInput.safeParse(A_FOOD_LABEL(ingredientName))
+    expect(parsed.success).toBe(true)
+    return (parsed.data?.data as { ingredients: { name: string }[] }).ingredients[1]?.name
+  }
+
+  it.each([
+    ['an override', 'whey (\u202Emilk)', 'whey (milk)'],
+    ['an embedding', 'whey (\u202Bmilk\u202C)', 'whey (milk)'],
+    ['an isolate', 'whey (\u2067milk\u2069)', 'whey (milk)'],
+    ['a right-to-left mark', 'whey (\u200Fmilk)', 'whey (milk)'],
+    ['an Arabic letter mark', 'whey (\u061Cmilk)', 'whey (milk)'],
+    ['a zero-width space', 'egg\u200Bplant', 'eggplant'],
+    ['a soft hyphen', 'egg\u00ADplant', 'eggplant'],
+    ['a byte order mark', '\uFEFFwhey', 'whey'],
+    ['a variation selector', 'egg\uFE0Fplant', 'eggplant'],
+  ])('stores an ingredient carrying %s as the text a reader sees', (_kind, typed, visible) => {
+    expect(storedName(typed)).toBe(visible)
+  })
+
+  it('leaves text with none of them as it is', () => {
+    expect(storedName('whey (milk)')).toBe('whey (milk)')
+  })
+
+  it('counts a bound against the visible text', () => {
+    // `overwrite` runs before `.max`, so invisible characters cannot push a field over its bound
+    // or let one past it.
+    const at = INPUT_BOUNDS.statementCode
+    const codes = GhsRequest.safeParse({
+      regime: 'eu-clp',
+      productIdentifier: 'Acetone',
+      capacityL: 5,
+      hazardStatementCodes: ['H225' + '\u200B'.repeat(at)],
+    })
+    expect(codes.success).toBe(true)
+    expect(codes.data?.hazardStatementCodes).toEqual(['H225'])
+  })
+
+  it('leaves a printed Digital Link as written, for its rule to judge', () => {
+    // A character the QR Code carries and nobody can see is what the Digital Link rule reports
+    // as needing percent-encoding; removing it would clear a link no resolver parses.
+    const uri = 'https://id.example.com/01/\u202E00036000291452'
+    expect(PrintedDigitalLink.safeParse({ uri }).data?.uri).toBe(uri)
+    expect(JSON.stringify(PrintedDigitalLink.safeParse({}).error?.issues ?? [])).toContain(
+      'Give the Digital Link exactly as the label prints it',
+    )
+  })
+
+  it('removes them from a saved label\u2019s name and from a GHS product identifier', () => {
+    expect(
+      LabelDocumentInput.safeParse({ ...A_RETAIL_LABEL, name: '\u202Egnp.lebal' }).data?.name,
+    ).toBe('gnp.lebal')
+    const ghs = GhsRequest.safeParse({
+      regime: 'eu-clp',
+      productIdentifier: 'Acetone\u2066',
+      capacityL: 5,
+    })
+    expect(ghs.data?.productIdentifier).toBe('Acetone')
   })
 })
 

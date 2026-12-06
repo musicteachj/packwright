@@ -17,7 +17,7 @@ import { expect, test, type Page } from '@playwright/test'
  */
 
 const SAVED = {
-  id: 'abc123',
+  id: 'abc123000000000000000000',
   name: 'Granola 340g',
   labelType: 'gs1-retail',
   stock: { widthMm: 90, heightMm: 50, marginMm: 3 },
@@ -26,13 +26,13 @@ const SAVED = {
   updatedAt: '2026-09-10T00:00:00.000Z',
 }
 
-/** Holds the read for `/labels/abc123` open until the returned function is called. */
+/** Holds the saved label's read open until the returned function is called. */
 async function holdTheRead(page: Page) {
   let release: () => void = () => {}
   const released = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route('**/api/labels/abc123', async (route) => {
+  await page.route('**/api/labels/abc123000000000000000000', async (route) => {
     await released
     await route.fulfill({
       status: 200,
@@ -67,7 +67,7 @@ for (const width of [375, 1440] as const) {
   }) => {
     await page.setViewportSize({ width, height: 900 })
     const release = await holdTheRead(page)
-    await page.goto('/labels/abc123')
+    await page.goto('/labels/abc123000000000000000000')
 
     // Through the perceivable regions, not `[aria-live]` with the text. When
     // this spec was written two nodes carried these words below `lg` — the
