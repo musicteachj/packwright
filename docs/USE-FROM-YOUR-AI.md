@@ -1,7 +1,7 @@
 # Use Packwright from your AI
 
-> **The connector's address is `https://packwright.jameslittlefield.net/mcp`.** It serves once the deployment is
-> live.
+> **The connector's address is `https://packwright.jameslittlefield.net/mcp`.** It is live, free, and needs no
+> account.
 
 Packwright can be added to Claude, or to any assistant that speaks the Model Context Protocol, as a set of tools.
 Ask your assistant about a label and it can have Packwright draw the label, run the rules this website runs, and

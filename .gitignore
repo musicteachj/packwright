@@ -47,3 +47,6 @@ print-test-sheet*.pdf
 # temporary directory at launch, not into the repository — eight uncompressed
 # frames is five megabytes, and it is derived from the engine in this repository,
 # so committing it would store a slow copy of something the build can make.
+
+# Working rules for the agent, kept local (see CLAUDE.md)
+CLAUDE.local.md
