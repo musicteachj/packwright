@@ -9,6 +9,15 @@ and each release pull request from `dev` into `main` cuts them into a version.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-06
+
+Fixes from a review of the live demo on 2026-12-05, read as a hiring reader would and with one question: what
+could a hostile visitor, or a visitor's AI, do by typing into it? No language model reads a typed field, so the
+answer was about what a label shows and what the public surfaces accept. The largest fix is that invisible
+characters can no longer make a label read differently from the way it was judged, which closes a false
+clearance older than this release. Saved labels also expire 30 days after their first save at the latest, and
+the README now leads with the live demo and a screenshot of a finding.
+
 ### Changed
 
 - **The go-live date is 2026-11-24 everywhere.** The README, `docs/DESIGN.md`'s status table and the 1.0.0 notes
