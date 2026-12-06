@@ -577,7 +577,10 @@ export const useLabelDocumentStore = defineStore('labelDocument', () => {
     // and then, matching the baseline, read as saved. A newer name stays, and
     // stays unsaved, because the baseline below records the name the server
     // holds. Found by review.
-    if (savedName.value.trim() === written.name) savedName.value = name
+    // Compared as it was sent: without invisible characters, then trimmed (`EditorView.vue`,
+    // `savedInput`). Compared raw, "Foo\u200B " never matched the "Foo" the server stored, and the
+    // label read as unsaved straight after a save (portfolio review, 2026-12-05).
+    if (withoutInvisibleCharacters(savedName.value).trim() === written.name) savedName.value = name
     // **What was written, not what is on screen now.** The baseline was taken
     // when the Save answered, so an edit typed while it was out was marked
     // saved — "Saved" in the header, nothing for the leave guards to defend —

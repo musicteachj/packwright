@@ -27,12 +27,16 @@ visitor, or a visitor's AI, could type into it.
   joiner (`text/invisibleCharacters.ts`). The shared schema (`labelText()`) removes them from every string it
   takes but one, so what is saved, exported or checked through `check_label` is what is drawn and judged; a saved
   label already holding one opens without it. The exception is a printed Digital Link sent to `check_label`, which
-  is judged as written: there an invisible character is the defect, and the Digital Link rule reports it. They are removed rather than refused,
+  is judged as written: there an invisible character is the defect, and the Digital Link rule reports it. A
+  finding's quote shows such a character as a visible marker, `<U+202E>`, so the defect can be seen and nothing
+  hidden reaches an assistant through `/mcp`. The link is trimmed of white space only: `String.prototype.trim`,
+  which the schema and the Digital Link parser both used, also removes a byte order mark, so a link beginning with
+  one was cleared, a false clearance older than this review. They are removed rather than refused,
   because soft hyphens and zero-width spaces come in with text pasted from PDFs and nobody can find an invisible
   character to delete it. The editor judges a draft in the browser without the schema, so its store now cleans
   the draft once, where it is handed to layout, the rules and the save: the preview, every verdict and what is
-  marked saved are about the text the server will hold, while the form keeps what was typed, and Save is not
-  offered for a name that is only invisible characters. The photo audit judges a reading the same way, and its
+  marked saved are about the text the server will hold, while the form keeps what was typed. Save is not offered
+  for a name that is only invisible characters, and a name saved with one reads as saved afterward. The photo audit judges a reading the same way, and its
   length bounds count the visible text. As defense in depth both renderers and the rule's word match also leave
   them out, and the word match now counts a combining accent as part of its word, as the precomposed letter would
   be.

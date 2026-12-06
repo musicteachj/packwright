@@ -67,6 +67,16 @@ describe('the Save control', () => {
     expect(wrapper.get('[data-save]').attributes('disabled')).toBeDefined()
   })
 
+  it('refuses to save a label whose name is only invisible characters', async () => {
+    // Blank to a reader and to the server, which removes them; not blank to `trim`, so Save was
+    // offered and the server answered 400 (portfolio review, 2026-12-05).
+    vi.stubGlobal('fetch', respond(SAVED))
+    const wrapper = await mountAt('/labels/new')
+    useLabelDocumentStore().savedName = '\u200B\u2060 '
+    await flushPromises()
+    expect(wrapper.get('[data-save]').attributes('disabled')).toBeDefined()
+  })
+
   it('creates a new label, and moves the URL to it', async () => {
     const fetchMock = respond(SAVED)
     vi.stubGlobal('fetch', fetchMock)

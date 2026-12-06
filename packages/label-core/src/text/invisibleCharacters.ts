@@ -34,6 +34,22 @@
  */
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu
 
+/**
+ * The text with every invisible character written as a visible marker, `<U+202E>`.
+ *
+ * **For a finding's quote.** The one string the rules see as written is a printed Digital Link,
+ * where an invisible character is the defect: removed, the quote hid what was wrong; left in, a
+ * direction override reordered the rest of the message on screen, and a tag character could
+ * carry text nobody can see into an assistant's context through `/mcp` (portfolio review,
+ * 2026-12-05). Shown, the defect is visible and nothing hidden travels.
+ */
+export function withInvisibleCharactersShown(text: string): string {
+  return text.replace(
+    INVISIBLE,
+    (character) => `<U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`,
+  )
+}
+
 /** The text with every invisible character removed. */
 export function withoutInvisibleCharacters(text: string): string {
   return text.replace(INVISIBLE, '')
@@ -62,4 +78,23 @@ export function withoutInvisibleCharactersIn<T>(value: T): T {
     ) as T
   }
   return value
+}
+
+const WHITE_SPACE = /\p{White_Space}/u
+
+/**
+ * The text without white space at either end, where white space is Unicode's White_Space
+ * property and nothing more.
+ *
+ * Not `String.prototype.trim`, which also removes U+FEFF, the byte order mark: a printed
+ * Digital Link that began with one was trimmed clean before its rule could report it, and a QR
+ * Code no resolver parses was cleared (portfolio review, 2026-12-05). A loop rather than an
+ * anchored pattern, which backtracks on a long run of spaces that does not reach the end.
+ */
+export function trimWhiteSpace(text: string): string {
+  let start = 0
+  let end = text.length
+  while (start < end && WHITE_SPACE.test(text[start]!)) start++
+  while (end > start && WHITE_SPACE.test(text[end - 1]!)) end--
+  return text.slice(start, end)
 }

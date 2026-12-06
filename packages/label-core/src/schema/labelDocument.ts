@@ -71,7 +71,7 @@ import {
   type UsFoodNutritionFacts,
   type UsFoodResponsibleFirm,
 } from '../templates/usFood'
-import { withoutInvisibleCharacters } from '../text/invisibleCharacters'
+import { trimWhiteSpace, withoutInvisibleCharacters } from '../text/invisibleCharacters'
 import { EMBEDDED_FONT_FAMILIES } from '../text/faces'
 
 /**
@@ -1141,7 +1141,7 @@ export const PrintedDigitalLink = z.object({
         '"https://id.example.com/01/00036000291452". check_label takes no domain or ' +
         'convenience-alpha setting: it reads them from the URI.',
     })
-    .trim()
+    .overwrite(trimWhiteSpace)
     .min(1)
     .max(B.printedUri)
     .describe(

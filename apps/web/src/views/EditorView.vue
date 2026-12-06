@@ -391,7 +391,8 @@ useDocumentTitle(() => {
   // Not the route's own title: at `/labels/:id` that says "Saved label", and an
   // open that failed has detached — the editor holds a new document there.
   if (store.savedId === null) return 'New label'
-  return store.savedName.trim() === '' ? 'Unnamed label' : store.savedName
+  const name = withoutInvisibleCharacters(store.savedName).trim()
+  return name === '' ? 'Unnamed label' : name
 })
 
 async function openFromRoute(id: string) {

@@ -58,6 +58,16 @@ describe('attaching to a saved label', () => {
     expect(store.isDirty).toBe(false)
   })
 
+  it('reads as saved after a save whose name held an invisible character and a space', () => {
+    // The name is sent without invisible characters and trimmed, as the server stores it.
+    const store = useLabelDocumentStore()
+    store.loadSaved(A_SAVED_LABEL)
+    store.savedName = 'Granola 340g\u200B '
+    store.markSaved('abc123', 'Granola 340g', { ...store.snapshot, name: 'Granola 340g' })
+    expect(store.savedName).toBe('Granola 340g')
+    expect(store.isDirty).toBe(false)
+  })
+
   it('reports a changed stock as dirty', () => {
     const store = useLabelDocumentStore()
     store.loadSaved(A_SAVED_LABEL)

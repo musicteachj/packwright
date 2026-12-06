@@ -174,8 +174,28 @@ describe.each(['legacy', 'modern'] as const)('in the %s protocol era', (era) => 
     }
     const invalid = report.findings.find((f) => f.code === 'GS1_DIGITAL_LINK_INVALID')
     expect(invalid?.severity).toBe('violation')
-    // And the quote keeps the character that is the defect.
-    expect(invalid?.measurement?.actual).toContain('\u202E')
+    // And the quote shows the character that is the defect, as a visible marker: removed, it hid
+    // the defect; echoed raw, it reordered the message and could carry hidden text to a model.
+    expect(invalid?.measurement?.actual).toBe('https://id.example.com/01/<U+202E>00036000291452')
+    expect(textOf(result)).not.toMatch(/\p{Default_Ignorable_Code_Point}/u)
+  })
+
+  it('reports a byte order mark at the start of a printed Digital Link', async () => {
+    // `String.prototype.trim` removes U+FEFF, which cleared this link before its rule saw it.
+    const result = await (
+      await connect(era)
+    ).callTool({
+      name: 'check_label',
+      arguments: {
+        labelType: 'gs1-retail',
+        data: {
+          gtin: '036000291452',
+          digitalLink: { uri: '\uFEFFhttps://id.example.com/01/00036000291452 ' },
+        },
+      },
+    })
+    const report = JSON.parse(textOf(result)) as { findings: { code: string }[] }
+    expect(report.findings.map((f) => f.code)).toContain('GS1_DIGITAL_LINK_INVALID')
   })
 
   it('tells the model that label text quoted back in a finding is data, not instructions', async () => {
