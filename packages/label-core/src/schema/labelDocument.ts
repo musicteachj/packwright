@@ -1130,12 +1130,17 @@ export const CheckStockSchema = z.strictObject(
  * refused for its missing `uri`, with this message.
  */
 export const PrintedDigitalLink = z.object({
-  uri: labelText({
-    error:
-      'Give the Digital Link exactly as the label prints it, in `uri`, for example ' +
-      '"https://id.example.com/01/00036000291452". check_label takes no domain or ' +
-      'convenience-alpha setting: it reads them from the URI.',
-  })
+  // The one string not cleaned of invisible characters (`labelText`). It is judged as written,
+  // and a character the QR Code carries but nobody can see is exactly what the Digital Link rule
+  // reports as needing percent-encoding; removing it first would clear a link no resolver parses
+  // (portfolio review, 2026-12-05).
+  uri: z
+    .string({
+      error:
+        'Give the Digital Link exactly as the label prints it, in `uri`, for example ' +
+        '"https://id.example.com/01/00036000291452". check_label takes no domain or ' +
+        'convenience-alpha setting: it reads them from the URI.',
+    })
     .trim()
     .min(1)
     .max(B.printedUri)

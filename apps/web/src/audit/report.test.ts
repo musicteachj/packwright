@@ -196,3 +196,32 @@ describe('a document the engine will not draw', () => {
     expect(result.outcome).toBe('refused')
   })
 })
+
+describe('a reading is judged as the editor would judge it', () => {
+  // A telephone read as nothing but an invisible character is blank to a reader and drawn as
+  // nothing, but not blank to `trim`, so the small-container rule took it for a number
+  // (portfolio review, 2026-12-05).
+  const small = (telephone?: string): GhsLabelData => ({
+    ...A_LABEL,
+    capacityL: 0.05,
+    smallContainerLabelling: true,
+    pictograms: ['GHS02'],
+    supplier: {
+      name: 'Example Chemicals',
+      address: '1 Example Street',
+      ...(telephone === undefined ? {} : { telephone }),
+    },
+  })
+  const codesOf = (data: GhsLabelData): string[] => {
+    const result = report(data)
+    if (result.outcome !== 'reported') throw new Error('expected a report')
+    return result.findings.map((f) => `${f.code}:${f.severity}`).sort()
+  }
+
+  it('judges a telephone of only invisible characters as no telephone', () => {
+    expect(codesOf(small('+1 555 0100')), 'the premise: the telephone is judged').not.toEqual(
+      codesOf(small()),
+    )
+    expect(codesOf(small('\u200B\uFEFF'))).toEqual(codesOf(small()))
+  })
+})

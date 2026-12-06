@@ -25,15 +25,17 @@ visitor, or a visitor's AI, could type into it.
   removed is Unicode's Default_Ignorable_Code_Point property: the text-direction controls and marks, the
   zero-width characters, the soft hyphen, the byte order mark, the variation selectors and the combining grapheme
   joiner (`text/invisibleCharacters.ts`). The shared schema (`labelText()`) removes them from every string it
-  takes, the printed Digital Link included, so what is saved, exported or checked through `check_label` is what is
-  drawn and judged; a saved label already holding one opens without it. They are removed rather than refused,
+  takes but one, so what is saved, exported or checked through `check_label` is what is drawn and judged; a saved
+  label already holding one opens without it. The exception is a printed Digital Link sent to `check_label`, which
+  is judged as written: there an invisible character is the defect, and the Digital Link rule reports it. They are removed rather than refused,
   because soft hyphens and zero-width spaces come in with text pasted from PDFs and nobody can find an invisible
   character to delete it. The editor judges a draft in the browser without the schema, so its store now cleans
   the draft once, where it is handed to layout, the rules and the save: the preview, every verdict and what is
-  marked saved are about the text the server will hold, while the form keeps what was typed. As defense in depth
-  the SVG renderer, the rule's word match and every finding's quote also leave them out, and the word match now
-  counts a combining accent as part of its word, as the precomposed letter would be. The photo audit's length
-  bounds count the visible text too.
+  marked saved are about the text the server will hold, while the form keeps what was typed, and Save is not
+  offered for a name that is only invisible characters. The photo audit judges a reading the same way, and its
+  length bounds count the visible text. As defense in depth both renderers and the rule's word match also leave
+  them out, and the word match now counts a combining accent as part of its word, as the precomposed letter would
+  be.
 - **A saved label is removed 30 days after it was first saved, however often it is saved again.** The 7-day
   expiry restarts on every save, so anyone could keep up to 64 KB of text at a public link on this domain for
   good by saving it once a week. A second TTL index on `createdAt`, which a replace carries through, sets the

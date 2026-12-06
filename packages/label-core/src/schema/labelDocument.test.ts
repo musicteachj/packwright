@@ -173,11 +173,11 @@ describe('invisible characters are removed from every field', () => {
     expect(codes.data?.hazardStatementCodes).toEqual(['H225'])
   })
 
-  it('removes them from a printed Digital Link, which keeps its own message', () => {
-    expect(
-      PrintedDigitalLink.safeParse({ uri: 'https://id.example.com/01/\u202E00036000291452' }).data
-        ?.uri,
-    ).toBe('https://id.example.com/01/00036000291452')
+  it('leaves a printed Digital Link as written, for its rule to judge', () => {
+    // A character the QR Code carries and nobody can see is what the Digital Link rule reports
+    // as needing percent-encoding; removing it would clear a link no resolver parses.
+    const uri = 'https://id.example.com/01/\u202E00036000291452'
+    expect(PrintedDigitalLink.safeParse({ uri }).data?.uri).toBe(uri)
     expect(JSON.stringify(PrintedDigitalLink.safeParse({}).error?.issues ?? [])).toContain(
       'Give the Digital Link exactly as the label prints it',
     )

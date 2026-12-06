@@ -1071,20 +1071,6 @@ describe('findings from the phase 5 review', () => {
       expect(codes).not.toContain(FDA_INGREDIENTS_EXEMPT)
     })
 
-    it('quotes label text in a finding without the invisible characters in it', () => {
-      // A draft reaches the rules before the schema refuses these, and a finding is shown in the
-      // editor and sent to an assistant through /mcp. It quotes what a reader would see.
-      const finding = findingsFor(
-        {
-          ...US_FOOD_CONFORMANT.data,
-          ingredientsExemption: assortment('May contain walnuts.', ['pe\u200Bcans\u202E']),
-        },
-        stock,
-      ).find((f) => f.code === FDA_ASSORTMENT_STATEMENT_INCOMPLETE)
-      expect(finding!.message).toContain('"pecans"')
-      expect(finding!.message).not.toMatch(/\p{Cf}/u)
-    })
-
     it('withholds the exemption when the statement does not print', () => {
       const data = { ...US_FOOD_CONFORMANT.data, ingredientsExemption: assortment(named) }
       const short: LabelStock = { ...stock, heightMm: 170 }

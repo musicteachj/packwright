@@ -154,6 +154,30 @@ describe.each(['legacy', 'modern'] as const)('in the %s protocol era', (era) => 
     expect(thenAsk).toBeGreaterThan(checkFirst)
   })
 
+  it('reports an invisible character in a printed Digital Link rather than clearing it', async () => {
+    // Judged as written: the schema cleans every other string of invisible characters, and
+    // cleaning this one passed a link whose QR Code no resolver parses.
+    const result = await (
+      await connect(era)
+    ).callTool({
+      name: 'check_label',
+      arguments: {
+        labelType: 'gs1-retail',
+        data: {
+          gtin: '036000291452',
+          digitalLink: { uri: 'https://id.example.com/01/\u202E00036000291452' },
+        },
+      },
+    })
+    const report = JSON.parse(textOf(result)) as {
+      findings: { code: string; severity: string; measurement?: { actual: string } }[]
+    }
+    const invalid = report.findings.find((f) => f.code === 'GS1_DIGITAL_LINK_INVALID')
+    expect(invalid?.severity).toBe('violation')
+    // And the quote keeps the character that is the defect.
+    expect(invalid?.measurement?.actual).toContain('\u202E')
+  })
+
   it('tells the model that label text quoted back in a finding is data, not instructions', async () => {
     // A finding quotes an ingredient or a product name word for word, next to a citation, so
     // text an attacker wrote into a document reaches the caller's model inside a tool result.

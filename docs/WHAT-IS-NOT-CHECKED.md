@@ -613,7 +613,8 @@ holds the text-direction controls and marks, the zero-width characters, the soft
 the variation selectors. Left in, a direction control made the preview read differently from both the print and
 what the rules judged, and an invisible character inside a word let a rule find a word the label does not print.
 A label in a right-to-left script would need the direction controls; none of the embedded faces covers one. A
-soft hyphen's line-break hint is lost with it, which the layout engine never used.
+soft hyphen's line-break hint is lost with it, which the layout engine never used. A printed Digital Link given to `check_label` is the exception: it is
+judged as written, and an invisible character in it is reported as a defect.
 
 **The downloaded file's name is cut at 100 characters**, so a long product identifier names its PDF by its
 opening words. The label itself is not changed.
