@@ -901,11 +901,11 @@ copy-adapt from the old repo.
 | 5 · US food label | **Complete** — six stages; the aggregate and bilingual displays deferred to `BACKLOG.md` |
 | 6 · Scanning, persistence, catalogue | **Complete** — code-complete; scanning a real product barcode by phone is outstanding |
 | 7 · Label audit from a photo | **Complete** — three stages; a photographed label is read, confirmed and judged |
-| 8 · Deployment | Not started — deliberately held |
+| 8 · Deployment | **Complete**: live at https://packwright.jameslittlefield.net since 2026-11-23, and `v1.0.0` tagged on 2026-12-05 (`docs/plans/2026-11-19-portfolio-demo-readiness.md`) |
 
-No AWS resource is provisioned and none should be until phase 8. Phases 1–7 run entirely on localhost.
-An Anthropic API key is needed at phase 7 and not before — and stays **optional**, so that a checkout without
-one runs the whole suite and boots the server. Only `/api/audit` notices, and it answers 503.
+The app runs on AWS behind the portfolio's shared infrastructure (the `portfolio-infra` repository), with MongoDB
+Atlas for saved labels. An Anthropic API key stays **optional** locally, so that a checkout without one runs the
+whole suite and boots the server; only `/api/audit` notices, and it answers 503.
 
 ## Open items (non-blocking)
 
@@ -915,7 +915,8 @@ one runs the whole suite and boots the server. Only `/api/audit` notices, and it
   refuses the twenty-first with a 409 and `PUT` still works at the cap. Twenty fits one page, so the list can be
   fetched once, without "load more". **Superseded 2026-10-18 (security fix 3):** the list of every label is gone,
   each browser lists the labels it holds edit tokens for, labels expire 30 days after their last change, and the
-  cap is 200 (`docs/security-review-2026-10-18.md`, finding 4).
+  cap is 200 (`docs/security-review-2026-10-18.md`, finding 4). **Since 2026-11-21** for the public demo: 7 days
+  after the last change and a cap of 1,000 labels of at most 64 KB each.
 - `barcode-crud`'s README still cites Railway under Deployment while the workflow deploys to AWS ECS — stale on
   a portfolio-facing doc, worth a one-line fix next time you're in that repo
 
