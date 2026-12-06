@@ -46,6 +46,7 @@
  * `us-food/ingredient-list` judges the statement.
  */
 
+import { withoutInvisibleCharacters } from '../../text/invisibleCharacters'
 import { US_FOOD_ELEMENTS } from '../../templates/usFood'
 import type {
   UsFoodAssortmentExemption,
@@ -562,10 +563,21 @@ export const usFoodIngredientOrderRule: UsFoodRule = {
  * a letter or digit. That is stricter than a reader would be — "egg" is not found in
  * "eggs" — and the finding names the ingredient it could not find, so a labeller
  * declares it the way the statement spells it.
+ *
+ * **Matched on what a reader sees.** An invisible character is not a letter or digit,
+ * so it passed for a boundary, and "egg\u200Bplant" named egg while the label printed
+ * "eggplant" (portfolio review, 2026-12-05). The schema removes those characters at every door,
+ * and the editor cleans its draft before judging it; they are removed here too, so the match never
+ * depends on its caller having done so. A combining mark (\p{M}) belongs to the word it sits on:
+ * "cafe\u0301" is the word "café", decomposed, and does not name "cafe" any more than the
+ * precomposed "café" does.
  */
 function namesWholly(text: string, name: string): boolean {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'iu').test(text)
+  if (withoutInvisibleCharacters(name).trim() === '') return false
+  const escaped = withoutInvisibleCharacters(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}])${escaped}($|[^\\p{L}\\p{M}\\p{N}])`, 'iu').test(
+    withoutInvisibleCharacters(text),
+  )
 }
 
 function assortmentStatement(
@@ -595,7 +607,12 @@ function assortmentStatement(
     ]
   }
 
-  const declared = claimed.mayBePresent.map((name) => name.trim()).filter((name) => name !== '')
+  // Format characters out before the blank test: a name of nothing but U+200B is blank to a reader,
+  // and once `namesWholly` removed it the empty pattern matched any statement (portfolio review,
+  // 2026-12-05).
+  const declared = claimed.mayBePresent
+    .map((name) => withoutInvisibleCharacters(name).trim())
+    .filter((name) => name !== '')
   const unnamed = declared.filter((name) => !namesWholly(printed, name))
   if (declared.length === 0 || unnamed.length > 0) {
     return [

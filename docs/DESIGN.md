@@ -820,9 +820,8 @@ through the load balancer.
     first save, which no later save restarts, since the portfolio review of 2026-12-05). Mongoose builds both when
     the server connects
     and reports a failure only as an event nothing listens to, so a label would simply never expire.
-  - Since 2026-12-05 every field refuses text-direction controls, and a stored label is re-checked against the
-    schema when it is read, so a label saved earlier with one answers 500 until it expires, at most 7 days after its
-    last save, since it cannot be saved again. None was expected: one has to be pasted in.
+  - Since 2026-12-05 every field has invisible characters (Unicode's Default_Ignorable_Code_Point) removed when it is
+    parsed, on the way in and on every read, so a label saved earlier with one still opens, without it.
   - `TRUST_PROXY_HOPS=1` governs the saved-label write limits too: unset, the world shares one address's ten new
     labels an hour. Leave `LABEL_CREATES_PER_HOUR` unset in production; it exists for the end-to-end suite.
 - **`/mcp` (recorded 2026-10-10, stage 18 of `docs/plans/2026-10-10-mcp.md`).** Six things, each of which

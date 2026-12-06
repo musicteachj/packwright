@@ -522,6 +522,15 @@ describe('/api/labels', () => {
     expect((await LabelDocument.findById(id).lean())!.createdAt).toEqual(first)
   })
 
+  it('still opens a label saved with an invisible formatting character, without it', async () => {
+    // The schema removes these on the way in; a label stored before it did still holds one, and
+    // a read re-parses what is stored. Refusing them would have made such a label answer 500.
+    const created = await LabelDocument.create({ ...A_LABEL, name: 'whole\u00ADwheat granola' })
+    const response = await supertest(app()).get(`/api/labels/${created._id}`)
+    expect(response.status).toBe(200)
+    expect(response.body.name).toBe('wholewheat granola')
+  })
+
   it('reads one label in full', async () => {
     const created = await LabelDocument.create(A_LABEL)
     const response = await supertest(app()).get(`/api/labels/${created._id}`)

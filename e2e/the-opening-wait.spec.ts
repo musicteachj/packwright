@@ -26,7 +26,7 @@ const SAVED = {
   updatedAt: '2026-09-10T00:00:00.000Z',
 }
 
-/** Holds the read for `/labels/abc123000000000000000000` open until the returned function is called. */
+/** Holds the saved label's read open until the returned function is called. */
 async function holdTheRead(page: Page) {
   let release: () => void = () => {}
   const released = new Promise<void>((resolve) => {

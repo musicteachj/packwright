@@ -32,6 +32,15 @@ describe('the GHS extraction schema', () => {
     ).toBe(false)
   })
 
+  it('counts a reading\u2019s length without its invisible characters, as the editor does', () => {
+    // Soft hyphens come with OCR of hyphenated text; counted, they dropped a reading the editor
+    // would have accepted.
+    const visible = 'x'.repeat(INPUT_BOUNDS.productIdentifier)
+    const parsed = GhsExtraction.safeParse({ productIdentifier: reading(visible + '\u00AD\u200B') })
+    expect(parsed.success).toBe(true)
+    expect(parsed.data?.productIdentifier?.value).toBe(visible)
+  })
+
   it('keeps the codes read beside one that is too long to be a code', () => {
     // A whole line of codes read as one entry. Bounded per entry, the field failed, the reply's
     // validation dropped it whole, and the label lost every H-statement read from the photo.

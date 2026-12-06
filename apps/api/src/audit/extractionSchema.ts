@@ -61,6 +61,7 @@
 
 import { GHS_PICTOGRAM_CODES, GHS_SIGNAL_WORDS, type GhsLabelData } from '@packwright/label-core'
 import { INPUT_BOUNDS } from '@packwright/label-core/schema'
+import { withoutInvisibleCharacters } from '@packwright/label-core'
 import { z } from 'zod'
 
 /**
@@ -86,8 +87,9 @@ const observed = <T extends z.ZodTypeAny>(value: T) =>
  * length. Before the portfolio review of 2026-12-05 only `max_tokens` bounded them. A field over
  * its bound is dropped with a warning, as any field that fails this schema is (`extract.ts`).
  *
- * **Length only.** The editor also refuses text-direction controls (`labelText` in the shared
- * schema); a reading carrying one is shown, and saving it is refused with that field named.
+ * Each bound counts the visible text, as the editor's does: invisible characters are removed
+ * first here too (`withoutInvisibleCharacters`), so a reading is never dropped for a length the
+ * editor would have accepted.
  *
  * **The statement codes and the supplier's parts are not bounded here, on purpose.** `validate`
  * drops a whole top-level field on any issue under it, so one over-long part would cost every
@@ -111,13 +113,17 @@ export const GhsSupplierObservation = z.object({
  * one side and not the other is drift no test would catch.
  */
 export const GhsExtraction = z.object({
-  productIdentifier: observed(z.string().min(1).max(B.productIdentifier)),
+  productIdentifier: observed(
+    z.string().overwrite(withoutInvisibleCharacters).min(1).max(B.productIdentifier),
+  ),
   signalWords: observed(z.array(z.enum(GHS_SIGNAL_WORDS))),
   pictograms: observed(z.array(z.enum(GHS_PICTOGRAM_CODES))),
   hazardStatementCodes: observed(z.array(z.string().min(1))),
   precautionaryStatementCodes: observed(z.array(z.string().min(1))),
   supplier: observed(GhsSupplierObservation),
-  outerPackageStatement: observed(z.string().min(1).max(B.statement)),
+  outerPackageStatement: observed(
+    z.string().overwrite(withoutInvisibleCharacters).min(1).max(B.statement),
+  ),
 })
 
 export type GhsExtraction = z.infer<typeof GhsExtraction>

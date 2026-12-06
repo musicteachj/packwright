@@ -131,9 +131,11 @@ describe('toSVG draws text in the order the rules read it', () => {
     ['an embedding', 'whey (\u202Bmilk\u202C).'],
     ['an isolate', 'whey (\u2067milk\u2069).'],
     ['a mark', 'whey (\u200Fmilk).'],
+    ['a zero-width space', 'whey (mi\u200Blk).'],
+    ['a soft hyphen', 'whey (mi\u00ADlk).'],
   ])('leaves out %s, so the preview shows the stored order', (_kind, text) => {
     const svg = textOf(text)
     expect(svg).toContain('>whey (milk).</text>')
-    expect(svg).not.toMatch(/[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/)
+    expect(svg).not.toMatch(/\p{Cf}/u)
   })
 })

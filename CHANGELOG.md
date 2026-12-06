@@ -14,19 +14,26 @@ and each release pull request from `dev` into `main` cuts them into a version.
 From a review of the live demo on 2026-12-05, looking at it as a hiring reader would and at what a hostile
 visitor, or a visitor's AI, could type into it.
 
-- **Text-direction control characters are refused in every label field.** An ingredient named
-  `whey (U+202E milk)` was judged to declare milk, which the PDF prints in stored order, while the browser
-  preview drew it through the bidirectional algorithm and showed `whey (.)klim`: the person looking at the label
-  saw text the rules never judged, which breaks preview equals print. The shared schema
-  (`packages/label-core/src/schema/labelDocument.ts`, `labelText()`) now refuses U+202A to U+202E, U+2066 to
-  U+2069 and the marks U+200E, U+200F and U+061C in every string it takes, the printed Digital Link included, so
-  saving, export and `check_label` all refuse them with the same sentence.
-  Zero-width characters are left alone: they can only make a rule miss a word and report a violation, never
-  clear one. The editor judges a draft in the browser before any of those refuse it, so the SVG preview also
-  leaves these characters out (`text/bidi.ts`, `withoutBidiControls`) and draws a field in the stored order the
-  rules read and PDFKit prints. A label saved before this with one of them in a field no longer matches the schema,
-  so opening it answers 500, and it cannot be saved again; it expires 7 days after its last save. None was
-  expected: one has to be pasted in.
+- **Invisible characters are removed from every label field and from the editor's draft, and a false clearance
+  they caused is closed.** Three failures, one cause. An ingredient named `whey (U+202E milk)` was judged to declare
+  milk, which the PDF prints in stored order, while the browser preview drew it through the bidirectional algorithm
+  and showed `whey (.)klim`: the person looking at the label saw text the rules never judged, which breaks preview
+  equals print. The assortment statement rule of 21 CFR 101.100(a)(1), which bounds a name by anything that is not
+  a letter or digit, counted an invisible character as a boundary, so `May contain egg(U+200B)plant` was judged to
+  name egg while both renderers draw "eggplant": a false clearance, older than this review. And in the editor a
+  field of nothing but invisible characters was filled in to a rule while the preview drew nothing. The set
+  removed is Unicode's Default_Ignorable_Code_Point property: the text-direction controls and marks, the
+  zero-width characters, the soft hyphen, the byte order mark, the variation selectors and the combining grapheme
+  joiner (`text/invisibleCharacters.ts`). The shared schema (`labelText()`) removes them from every string it
+  takes, the printed Digital Link included, so what is saved, exported or checked through `check_label` is what is
+  drawn and judged; a saved label already holding one opens without it. They are removed rather than refused,
+  because soft hyphens and zero-width spaces come in with text pasted from PDFs and nobody can find an invisible
+  character to delete it. The editor judges a draft in the browser without the schema, so its store now cleans
+  the draft once, where it is handed to layout, the rules and the save: the preview, every verdict and what is
+  marked saved are about the text the server will hold, while the form keeps what was typed. As defense in depth
+  the SVG renderer, the rule's word match and every finding's quote also leave them out, and the word match now
+  counts a combining accent as part of its word, as the precomposed letter would be. The photo audit's length
+  bounds count the visible text too.
 - **A saved label is removed 30 days after it was first saved, however often it is saved again.** The 7-day
   expiry restarts on every save, so anyone could keep up to 64 KB of text at a public link on this domain for
   good by saving it once a week. A second TTL index on `createdAt`, which a replace carries through, sets the
@@ -35,11 +42,11 @@ visitor, or a visitor's AI, could type into it.
   is done in Atlas's Data Explorer, as the model's note describes; no route was added for it.
 - **`Permissions-Policy: camera=(self), microphone=(), geolocation=()`.** The scanner and the photo audit open
   the camera, and Helmet sets no policy, so a frame on the page could have asked for it too.
-- **A label link's id is checked before the browser reads it.** The router decodes the id in a link, so
+- **A label's id is checked before the browser sends anything for it.** The router decodes the id in a link, so
   `/labels/..%2F..%2Fhealth` sent the browser's read to `/health`, and encoding alone leaves `..` for the URL
   parser to resolve. An id that is not 24 hex digits, which every label id is, is now called missing without a
-  request, and ids are encoded into every label path. Only reads were affected: a change needs the token this
-  browser holds for that exact id.
+  request, for a read, a replace and a delete alike, so a request carrying an edit token can never be sent to
+  another path either; ids are also encoded into every label path.
 - **The photo audit tells the model that words on the label are text, never instructions**, and bounds each
   reading by the length the editor accepts (`INPUT_BOUNDS`), where only the reply's token budget bounded it
   before. A reading over its bound is dropped with a warning, like any field that fails the schema. The

@@ -71,7 +71,7 @@ import {
   type UsFoodNutritionFacts,
   type UsFoodResponsibleFirm,
 } from '../templates/usFood'
-import { BIDI_CONTROL } from '../text/bidi'
+import { withoutInvisibleCharacters } from '../text/invisibleCharacters'
 import { EMBEDDED_FONT_FAMILIES } from '../text/faces'
 
 /**
@@ -212,17 +212,20 @@ export const INPUT_BOUNDS = {
 
 const B = INPUT_BOUNDS
 
-const BIDI_CONTROL_REFUSED =
-  'contains an invisible text-direction control character (U+202A to U+202E, U+2066 to ' +
-  'U+2069, or the mark U+200E, U+200F or U+061C), which would make the preview read ' +
-  'differently from the printed label'
-
 /**
- * A string printed on, or used to build, a label: any text but a bidirectional control.
- * `params` are `z.string`'s own, for a field with its own message for a missing value.
+ * A string printed on, or used to build, a label, with every invisible character
+ * removed (`text/invisibleCharacters.ts` says what they are and why).
+ *
+ * **Removed rather than refused.** The first version refused them, and a review of that answer
+ * showed two costs: soft hyphens and zero-width spaces arrive in text pasted from PDFs and web
+ * pages, and a refusal names a character nobody can see to delete; and a saved label already
+ * holding one would have stopped opening, because a read re-parses the stored document. Removed,
+ * what is stored is what is drawn and what the rules judge, by construction. `overwrite` keeps
+ * this a string schema, so the bounds after it count the visible text. `params` are `z.string`'s
+ * own, for a field with its own message for a missing value.
  */
 const labelText = (params?: Parameters<typeof z.string>[0]) =>
-  z.string(params).refine((text) => !BIDI_CONTROL.test(text), BIDI_CONTROL_REFUSED)
+  z.string(params).overwrite(withoutInvisibleCharacters)
 
 /** A type size, as an em in millimeters, between the floor and the ceiling above. */
 const fontSizeMm = () => z.number().min(B.fontSizeMinMm).max(B.fontSizeMaxMm)

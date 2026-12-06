@@ -608,11 +608,12 @@ None of these was reached by any real label found, but nothing in the regulation
 - **A GHS product identifier over 8,000 characters**, which leaves room for several IUPAC names of 600 or more.
 - **A printed Digital Link over 4,096 characters**, longer than any QR Code can hold (2,953 bytes).
 
-**Text-direction control characters are refused in every field** (U+202A to U+202E, U+2066 to U+2069, and the
-marks U+200E, U+200F and U+061C). The
-preview draws text through the browser's bidirectional algorithm and the PDF draws it in stored order, so one of
-these made the preview read differently from both the print and what the rules judged. A label in a
-right-to-left script would need them; none of the embedded faces covers one.
+**Invisible characters are removed from every field**: Unicode's Default_Ignorable_Code_Point property, which
+holds the text-direction controls and marks, the zero-width characters, the soft hyphen, the byte order mark and
+the variation selectors. Left in, a direction control made the preview read differently from both the print and
+what the rules judged, and an invisible character inside a word let a rule find a word the label does not print.
+A label in a right-to-left script would need the direction controls; none of the embedded faces covers one. A
+soft hyphen's line-break hint is lost with it, which the layout engine never used.
 
 **The downloaded file's name is cut at 100 characters**, so a long product identifier names its PDF by its
 opening words. The label itself is not changed.

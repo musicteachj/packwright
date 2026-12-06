@@ -17,7 +17,7 @@
  */
 
 import type { LayoutPrimitive, PathCommand, ResolvedLayout } from '../layout/types'
-import { withoutBidiControls } from '../text/bidi'
+import { withoutInvisibleCharacters } from '../text/invisibleCharacters'
 
 /** Trims float noise without rounding away real precision. */
 function mm(value: number): string {
@@ -122,7 +122,7 @@ function renderPrimitive(primitive: LayoutPrimitive): string {
         `font-size="${mm(primitive.fontSizeMm)}" ` +
         (primitive.fontWeight === undefined ? '' : `font-weight="${primitive.fontWeight}" `) +
         `fill="#${escapeXml(primitive.fill)}" text-anchor="${primitive.anchor}"${id}>` +
-        `${escapeXml(withoutBidiControls(primitive.text))}</text>`
+        `${escapeXml(withoutInvisibleCharacters(primitive.text))}</text>`
       )
   }
 }

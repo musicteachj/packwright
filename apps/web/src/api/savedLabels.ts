@@ -216,25 +216,27 @@ export const listLabels = async (): Promise<LabelList> => {
 export const readLabelCount = async (): Promise<LabelCount | null> =>
   countIn((await request(BASE)) as { cap?: unknown; count?: unknown })
 
-/** One label's address, its id kept to one path segment. */
-const labelUrl = (id: string): string => `${BASE}/${encodeURIComponent(id)}`
-
 /** A label's id as the server makes them: twelve random bytes, written as 24 hex digits. */
 const LABEL_ID = /^[0-9a-f]{24}$/i
 
 /**
- * Reads a label, by an id that came from a link.
+ * One label's address, for every method.
  *
- * The id arrives from the route, which Vue Router has already decoded, so a link to
- * `/labels/..%2F..%2Fhealth` sent this browser's read to `/health`. Encoding alone is not
- * enough, since it leaves `.` and `..` as they are and the URL parser then resolves them. So an
- * id that is not one the server could have made is refused here as missing, without a request,
- * which is how the server would have answered it (portfolio review, 2026-12-05).
+ * An id can arrive from a link, and Vue Router hands it over decoded, so a link to
+ * `/labels/..%2F..%2Fhealth` sent this browser's read to `/health`. Encoding alone is not enough:
+ * it leaves `.` and `..` as they are, and the URL parser resolves them out of `/api/labels`. So an
+ * id the server could not have made is refused here as missing, without a request, which is how
+ * the server would have answered it (portfolio review, 2026-12-05). Checked here rather than in
+ * the read alone, so a change carrying an edit token can never be sent to another path either.
  */
-export const readLabel = async (id: string): Promise<SavedLabel> => {
+const labelUrl = (id: string): string => {
   if (!LABEL_ID.test(id)) throw new SavedLabelError('Not found', 404)
-  return (await request(labelUrl(id))) as SavedLabel
+  return `${BASE}/${encodeURIComponent(id)}`
 }
+
+/** Reads a label, by an id that may have come from a link. */
+export const readLabel = async (id: string): Promise<SavedLabel> =>
+  (await request(labelUrl(id))) as SavedLabel
 
 /** Whether this browser can change label `id`: it saved it, and still holds its token. */
 export const canChangeLabel = (id: string): boolean => editTokenFor(id) !== undefined
@@ -255,12 +257,12 @@ export const createLabel = async (input: SavedLabelInput): Promise<SavedLabel> =
   return created
 }
 
-export const replaceLabel = (id: string, input: SavedLabelInput) =>
-  request(labelUrl(id), {
+export const replaceLabel = async (id: string, input: SavedLabelInput): Promise<SavedLabel> =>
+  (await request(labelUrl(id), {
     method: 'PUT',
     body: JSON.stringify(input),
     headers: tokenHeader(id),
-  }) as Promise<SavedLabel>
+  })) as SavedLabel
 
 /** Deletes a label, and lets go of its token once it is gone, however it went. */
 export const deleteLabel = async (id: string): Promise<void> => {

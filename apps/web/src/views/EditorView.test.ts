@@ -8,6 +8,9 @@ import EditorView from './EditorView.vue'
 import { testRouter } from './editorTestRouter'
 import { withAnnouncer } from './withAnnouncer'
 
+// Label ids here are 24 hex digits, as the server makes them and as `labelUrl` requires;
+// comments shorten them to their first six (`abc123`, `def456`).
+
 /**
  * The signature interaction, tested rather than asserted.
  *
@@ -548,8 +551,8 @@ describe('opening a saved label from the route', () => {
 
   it('ignores a read that lands after the one that replaced it', async () => {
     // The other ordering, and the `finally` guard alone does not cover it: a
-    // stale read still called `loadSaved`, so `/labels/def456000000000000000000` ended up holding
-    // `abc123000000000000000000` with no wait on screen and no error — the defect this change
+    // stale read still called `loadSaved`, so `/labels/def456` ended up holding
+    // `abc123` with no wait on screen and no error: the defect this change
     // exists to fix, arriving by the back door. Found by review.
     const landings = deferredByLabel()
     const router = testRouter('/labels/abc123000000000000000000')
@@ -602,7 +605,7 @@ describe('opening a saved label from the route', () => {
   })
 
   it('tells two reads of the same label apart', async () => {
-    // `/labels/abc123000000000000000000` → `/labels/new` → `/labels/abc123000000000000000000`, with the first read
+    // `/labels/abc123` → `/labels/new` → `/labels/abc123`, with the first read
     // still outstanding. Keyed by id alone the two are indistinguishable: the
     // abandoned read passes the guard, writes, and clears the wait, and the
     // response for the URL the user is actually on is thrown away. Sharpest

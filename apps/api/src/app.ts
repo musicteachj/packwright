@@ -180,7 +180,11 @@ const CLIENT_ERRORS: Readonly<Record<number, string>> = {
 const BODY_LIMIT = '256kb'
 
 const PERMISSIONS_POLICY_HEADER = 'Permissions-Policy'
-/** Structured-field syntax: `()` is nobody, `(self)` this origin alone (W3C Permissions Policy). */
+/**
+ * A structured-field dictionary, in which `()` is an empty allowlist (nobody) and `(self)` this
+ * origin alone (W3C Permissions Policy, Working Draft of 26 October 2026, §§ 2, 5.2 and 6.1, read
+ * from w3.org on 2026-12-05).
+ */
 export const PERMISSIONS_POLICY = 'camera=(self), microphone=(), geolocation=()'
 
 /**

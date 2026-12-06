@@ -12,6 +12,7 @@ import {
   GhsRequest,
   LabelDocumentInput,
   NutritionFactsSchema,
+  INPUT_BOUNDS,
   PrintedDigitalLink,
   toNutritionFacts,
 } from './labelDocument'
@@ -113,19 +114,13 @@ describe('LabelDocumentInput', () => {
   })
 })
 
-/**
- * Statement codes belong to the regime of the label carrying them.
- *
- * Both arrays used to be keyed to the EU table whatever `regime` said beside
- * them. The saved-label route and the export route share this schema, so a case
- * here covers both — and `LabelDocumentInput` reaches it by a different route,
- * through `GhsRequestShape.omit(...)`, which is why the last case exists.
- */
-describe('text-direction controls are refused in every field', () => {
+describe('invisible characters are removed from every field', () => {
   // "whey (milk)" with a right-to-left override before "milk". The allergen rule reads the
   // string and finds "milk"; a browser draws the preview through the bidirectional algorithm
-  // and shows "whey (.)klim". Found by the portfolio review of 2026-12-05.
-  const OVERRIDDEN = 'whey (\u202Emilk)'
+  // and shows "whey (.)klim". And "egg" with a zero-width space before "plant" was judged to
+  // name egg. Both found by the portfolio review of 2026-12-05. They are removed, not refused:
+  // nobody can find an invisible character to delete it, and soft hyphens and zero-width
+  // spaces come in with text pasted from PDFs.
   const A_FOOD_LABEL = (ingredientName: string) => ({
     name: 'Granola',
     labelType: 'us-food',
@@ -140,53 +135,75 @@ describe('text-direction controls are refused in every field', () => {
       ],
     },
   })
-
-  it('accepts the same ingredient written plainly', () => {
-    expect(LabelDocumentInput.safeParse(A_FOOD_LABEL('whey (milk)')).success).toBe(true)
-  })
+  const storedName = (ingredientName: string): unknown => {
+    const parsed = LabelDocumentInput.safeParse(A_FOOD_LABEL(ingredientName))
+    expect(parsed.success).toBe(true)
+    return (parsed.data?.data as { ingredients: { name: string }[] }).ingredients[1]?.name
+  }
 
   it.each([
-    ['an override', OVERRIDDEN],
-    ['an embedding', 'whey (\u202Bmilk\u202C)'],
-    ['an isolate', 'whey (\u2067milk\u2069)'],
-    ['a right-to-left mark', 'whey (\u200Fmilk)'],
-    ['an Arabic letter mark', 'whey (\u061Cmilk)'],
-  ])('refuses an ingredient carrying %s, and says why', (_kind, ingredientName) => {
-    const parsed = LabelDocumentInput.safeParse(A_FOOD_LABEL(ingredientName))
-    expect(parsed.success).toBe(false)
-    expect(JSON.stringify(parsed.error?.issues)).toContain('text-direction control character')
+    ['an override', 'whey (\u202Emilk)', 'whey (milk)'],
+    ['an embedding', 'whey (\u202Bmilk\u202C)', 'whey (milk)'],
+    ['an isolate', 'whey (\u2067milk\u2069)', 'whey (milk)'],
+    ['a right-to-left mark', 'whey (\u200Fmilk)', 'whey (milk)'],
+    ['an Arabic letter mark', 'whey (\u061Cmilk)', 'whey (milk)'],
+    ['a zero-width space', 'egg\u200Bplant', 'eggplant'],
+    ['a soft hyphen', 'egg\u00ADplant', 'eggplant'],
+    ['a byte order mark', '\uFEFFwhey', 'whey'],
+    ['a variation selector', 'egg\uFE0Fplant', 'eggplant'],
+  ])('stores an ingredient carrying %s as the text a reader sees', (_kind, typed, visible) => {
+    expect(storedName(typed)).toBe(visible)
   })
 
-  it('refuses one in a printed Digital Link, and keeps that field\u2019s own message', () => {
-    const refused = PrintedDigitalLink.safeParse({
-      uri: 'https://id.example.com/01/\u202E00036000291452',
+  it('leaves text with none of them as it is', () => {
+    expect(storedName('whey (milk)')).toBe('whey (milk)')
+  })
+
+  it('counts a bound against the visible text', () => {
+    // `overwrite` runs before `.max`, so invisible characters cannot push a field over its bound
+    // or let one past it.
+    const at = INPUT_BOUNDS.statementCode
+    const codes = GhsRequest.safeParse({
+      regime: 'eu-clp',
+      productIdentifier: 'Acetone',
+      capacityL: 5,
+      hazardStatementCodes: ['H225' + '\u200B'.repeat(at)],
     })
-    expect(JSON.stringify(refused.error?.issues ?? [])).toContain(
-      'text-direction control character',
-    )
+    expect(codes.success).toBe(true)
+    expect(codes.data?.hazardStatementCodes).toEqual(['H225'])
+  })
+
+  it('removes them from a printed Digital Link, which keeps its own message', () => {
     expect(
-      PrintedDigitalLink.safeParse({ uri: 'https://id.example.com/01/00036000291452' }).success,
-    ).toBe(true)
+      PrintedDigitalLink.safeParse({ uri: 'https://id.example.com/01/\u202E00036000291452' }).data
+        ?.uri,
+    ).toBe('https://id.example.com/01/00036000291452')
     expect(JSON.stringify(PrintedDigitalLink.safeParse({}).error?.issues ?? [])).toContain(
       'Give the Digital Link exactly as the label prints it',
     )
   })
 
-  it('refuses one in a saved label’s name and in a GHS product identifier', () => {
+  it('removes them from a saved label\u2019s name and from a GHS product identifier', () => {
     expect(
-      LabelDocumentInput.safeParse({ ...A_RETAIL_LABEL, name: '\u202Egnp.lebal' }).success,
-    ).toBe(false)
+      LabelDocumentInput.safeParse({ ...A_RETAIL_LABEL, name: '\u202Egnp.lebal' }).data?.name,
+    ).toBe('gnp.lebal')
     const ghs = GhsRequest.safeParse({
       regime: 'eu-clp',
       productIdentifier: 'Acetone\u2066',
-      signalWord: 'danger',
-      pictograms: ['GHS02'],
-      supplier: { name: 'Example Chemicals', address: '1 Example Street' },
+      capacityL: 5,
     })
-    expect(JSON.stringify(ghs.error?.issues ?? [])).toContain('text-direction control character')
+    expect(ghs.data?.productIdentifier).toBe('Acetone')
   })
 })
 
+/**
+ * Statement codes belong to the regime of the label carrying them.
+ *
+ * Both arrays used to be keyed to the EU table whatever `regime` said beside
+ * them. The saved-label route and the export route share this schema, so a case
+ * here covers both — and `LabelDocumentInput` reaches it by a different route,
+ * through `GhsRequestShape.omit(...)`, which is why the last case exists.
+ */
 describe('GHS statement codes are checked against the label\u2019s own regime', () => {
   const EU = {
     regime: 'eu-clp',

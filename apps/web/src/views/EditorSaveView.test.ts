@@ -14,6 +14,9 @@ import { testRouter } from './editorTestRouter'
 import { useLabelDocumentStore } from '../stores/labelDocument'
 import { titleOverride } from '../documentTitle'
 
+// Label ids here are 24 hex digits, as the server makes them and as `labelUrl` requires;
+// comments shorten them to their first six (`abc123`, `def456`).
+
 const SAVED = {
   id: 'abc123000000000000000000',
   name: 'Granola 340g',
@@ -529,8 +532,8 @@ describe('a Save writes only to the label on screen', () => {
 
   it('is not fooled by a round trip back to the URL it was made at', async () => {
     // The first fix compared the route's path, and a path can be returned to.
-    // Save at `/labels/new`, open `abc123000000000000000000` while it is in flight, come back to
-    // `/labels/new`: the late answer found the same path, attached abc123000000000000000000's
+    // Save at `/labels/new`, open `abc123` while it is in flight, come back to
+    // `/labels/new`: the late answer found the same path, attached abc123's
     // content to the record just created, and the next Save wrote it there.
     // Found by review of that fix.
     const fetches = scripted()
@@ -580,15 +583,14 @@ describe('a Save writes only to the label on screen', () => {
     await flushPromises()
     await router.push('/labels/abc123000000000000000000')
     await flushPromises()
-    // abc123000000000000000000 is being read again, and def456000000000000000000's content is still what is held.
+    // abc123 is being read again, and def456's content is still what is held.
 
     save.release({ status: 200, body: label('abc123000000000000000000', 'Granola 340g, renamed') })
     await flushPromises()
 
-    expect(
-      store.savedId,
-      'def456000000000000000000’s content is not marked as abc123000000000000000000, saved',
-    ).toBe('def456000000000000000000')
+    expect(store.savedId, 'def456’s content is not marked as abc123, saved').toBe(
+      'def456000000000000000000',
+    )
     expect(store.savedName).toBe('Oat bar')
   })
 
