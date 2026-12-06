@@ -11,3 +11,9 @@ export {
   wrapTextMm,
 } from './measure'
 export type { GlyphBasis } from './measure'
+export {
+  trimWhiteSpace,
+  withInvisibleCharactersShown,
+  withoutInvisibleCharacters,
+  withoutInvisibleCharactersIn,
+} from './invisibleCharacters'

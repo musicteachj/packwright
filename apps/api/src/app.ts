@@ -179,6 +179,14 @@ const CLIENT_ERRORS: Readonly<Record<number, string>> = {
 /** What a label document may weigh as JSON. See the note where these are mounted. */
 const BODY_LIMIT = '256kb'
 
+const PERMISSIONS_POLICY_HEADER = 'Permissions-Policy'
+/**
+ * A structured-field dictionary, in which `()` is an empty allowlist (nobody) and `(self)` this
+ * origin alone (W3C Permissions Policy, Working Draft of 26 October 2026, §§ 2, 5.2 and 6.1, read
+ * from w3.org on 2026-12-05).
+ */
+export const PERMISSIONS_POLICY = 'camera=(self), microphone=(), geolocation=()'
+
 /**
  * A client-error status an upstream library has already worked out, or nothing.
  *
@@ -270,6 +278,21 @@ export function createApp(options: AppOptions = {}): Express {
       },
     }),
   )
+
+  /**
+   * Which powerful browser features this origin may use: the camera, for itself only, and no
+   * microphone or location for anyone.
+   *
+   * The scan-back and the photo audit open the camera with `getUserMedia`, video only
+   * (`apps/web/src/scanner/useBarcodeScanner.ts`, `apps/web/src/audit/useLabelPhoto.ts`). Helmet
+   * sets no `Permissions-Policy`, so without this any frame the page embeds (the Turnstile widget
+   * is one) could ask for the camera too, and the page itself for the microphone. Added by the
+   * portfolio review of 2026-12-05.
+   */
+  app.use((_request: Request, response: Response, next: NextFunction) => {
+    response.setHeader(PERMISSIONS_POLICY_HEADER, PERMISSIONS_POLICY)
+    next()
+  })
 
   /**
    * There is deliberately no CORS middleware here, and re-adding one would be a

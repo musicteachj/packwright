@@ -19,6 +19,7 @@
 
 import { mmToPoints } from '../geometry/units'
 import type { LayoutPrimitive, ResolvedLayout, TextAnchor } from '../layout/types'
+import { withoutInvisibleCharacters } from '../text/invisibleCharacters'
 
 /**
  * The slice of PDFKit this renderer uses.
@@ -203,8 +204,11 @@ function drawPrimitive(canvas: PdfCanvas, primitive: LayoutPrimitive, options: P
       canvas.font(family)
       canvas.fontSize(pt(primitive.fontSizeMm))
       canvas.fillColor(`#${primitive.fill}`)
-      const chunks = spaceBoundedChunks(primitive.text)
-      let x = pt(primitive.xMm) + anchorOffset(canvas, primitive.text, primitive.anchor)
+      // As `toSVG` does, so the two renderers cannot draw different text. Every door cleans the
+      // document before layout (`text/invisibleCharacters.ts`); this is the backstop.
+      const text = withoutInvisibleCharacters(primitive.text)
+      const chunks = spaceBoundedChunks(text)
+      let x = pt(primitive.xMm) + anchorOffset(canvas, text, primitive.anchor)
       for (const [i, chunk] of chunks.entries()) {
         if (i > 0) x += canvas.widthOfString(chunks[i - 1]!)
         canvas.text(

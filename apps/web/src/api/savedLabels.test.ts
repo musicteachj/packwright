@@ -24,6 +24,7 @@ const respond = (status: number, body?: unknown) =>
 /** Label ids as the server mints them: an ObjectId's 24 hex digits. */
 const OLDER = '64b7f0000000000000000001'
 const NEWER = '64b7f0000000000000000002'
+const AN_ID = OLDER
 const A_LABEL = { id: OLDER, name: 'X', labelType: 'gs1-retail', createdAt: 'a', updatedAt: 'b' }
 const AN_INPUT = {
   name: 'X',
@@ -191,20 +192,37 @@ describe('the saved-labels client', () => {
     const fetchMock = respond(200, A_LABEL)
     vi.stubGlobal('fetch', fetchMock)
 
-    await readLabel('abc')
+    await readLabel(AN_ID)
     await createLabel(AN_INPUT)
-    await replaceLabel('abc', AN_INPUT)
-    await deleteLabel('abc')
+    await replaceLabel(AN_ID, AN_INPUT)
+    await deleteLabel(AN_ID)
 
     expect(
       fetchMock.mock.calls.map(([url, init]) => `${(init as RequestInit)?.method ?? 'GET'} ${url}`),
     ).toEqual([
-      'GET /api/labels/abc',
+      `GET /api/labels/${AN_ID}`,
       'POST /api/labels',
-      'PUT /api/labels/abc',
-      'DELETE /api/labels/abc',
+      `PUT /api/labels/${AN_ID}`,
+      `DELETE /api/labels/${AN_ID}`,
     ])
   })
+
+  it.each(['../../health', '..', '.', 'abc'])(
+    'sends nothing anywhere for an id of %j, and calls that label missing',
+    async (id) => {
+      // The router hands over its parameter decoded, so `/labels/..%2F..%2Fhealth` arrives as
+      // `../../health`, and `/labels/%2E%2E` as `..`, which encoding leaves for the URL parser
+      // to resolve out of `/api/labels`. A replace or a delete carries an edit token, so it is
+      // held to the same check as the read.
+      holdLabel(id, 'the-token')
+      const fetchMock = respond(200, A_LABEL)
+      vi.stubGlobal('fetch', fetchMock)
+      expect((await rejection(readLabel(id))).isMissing).toBe(true)
+      expect((await rejection(replaceLabel(id, AN_INPUT))).isMissing).toBe(true)
+      expect((await rejection(deleteLabel(id))).isMissing).toBe(true)
+      expect(fetchMock).not.toHaveBeenCalled()
+    },
+  )
 
   describe('the edit token', () => {
     it('is kept when a label is created, and not handed to the caller', async () => {
@@ -216,41 +234,41 @@ describe('the saved-labels client', () => {
     })
 
     it('is sent with a replace and a delete of that label', async () => {
-      holdLabel('abc', 'the-token')
+      holdLabel(AN_ID, 'the-token')
       const fetchMock = respond(200, A_LABEL)
       vi.stubGlobal('fetch', fetchMock)
-      await replaceLabel('abc', AN_INPUT)
-      await deleteLabel('abc')
+      await replaceLabel(AN_ID, AN_INPUT)
+      await deleteLabel(AN_ID)
       expect(headersOf(fetchMock.mock.calls[0])[EDIT_TOKEN_HEADER]).toBe('the-token')
       expect(headersOf(fetchMock.mock.calls[1])[EDIT_TOKEN_HEADER]).toBe('the-token')
       expect(headersOf(fetchMock.mock.calls[0])['Content-Type']).toBe('application/json')
     })
 
     it('is not sent with a read, and no other label’s is sent with a change', async () => {
-      holdLabel('mine', 'the-token')
+      holdLabel(AN_ID, 'the-token')
       const fetchMock = respond(200, A_LABEL)
       vi.stubGlobal('fetch', fetchMock)
-      await readLabel('mine')
-      await replaceLabel('theirs', AN_INPUT)
+      await readLabel(AN_ID)
+      await replaceLabel(NEWER, AN_INPUT)
       expect(headersOf(fetchMock.mock.calls[0])).not.toHaveProperty(EDIT_TOKEN_HEADER)
       expect(headersOf(fetchMock.mock.calls[1])).not.toHaveProperty(EDIT_TOKEN_HEADER)
     })
 
     it('is let go once its label is deleted, or found already gone', async () => {
-      holdLabel('deleted', 't1')
-      holdLabel('missing', 't2')
+      holdLabel(OLDER, 't1')
+      holdLabel(NEWER, 't2')
       vi.stubGlobal('fetch', respond(204))
-      await deleteLabel('deleted')
+      await deleteLabel(OLDER)
       vi.stubGlobal('fetch', respond(404, { error: 'Not found' }))
-      await rejection(deleteLabel('missing'))
+      await rejection(deleteLabel(NEWER))
       expect(heldLabels()).toEqual([])
     })
 
     it('is kept when a delete is refused for any other reason', async () => {
-      holdLabel('abc', 't1')
+      holdLabel(AN_ID, 't1')
       vi.stubGlobal('fetch', respond(429, { error: 'Too many deletions.' }))
-      await rejection(deleteLabel('abc'))
-      expect(editTokenFor('abc')).toBe('t1')
+      await rejection(deleteLabel(AN_ID))
+      expect(editTokenFor(AN_ID)).toBe('t1')
     })
 
     it('tells a refusal for want of the token from any other', async () => {
@@ -258,7 +276,7 @@ describe('the saved-labels client', () => {
         'fetch',
         respond(403, { error: 'This label can be changed only from the browser that saved it.' }),
       )
-      const error = await rejection(replaceLabel('abc', AN_INPUT))
+      const error = await rejection(replaceLabel(AN_ID, AN_INPUT))
       expect(error.isNotYours).toBe(true)
       expect(error.message).toBe('This label can be changed only from the browser that saved it.')
     })
@@ -284,10 +302,10 @@ describe('the saved-labels client', () => {
 
   it('tells a label that is gone from a request the server could not read', async () => {
     vi.stubGlobal('fetch', respond(404, { error: 'Not found' }))
-    expect((await rejection(readLabel('abc'))).isMissing).toBe(true)
+    expect((await rejection(readLabel(AN_ID))).isMissing).toBe(true)
 
     vi.stubGlobal('fetch', respond(500, { error: 'Internal server error' }))
-    expect((await rejection(readLabel('abc'))).isMissing).toBe(false)
+    expect((await rejection(readLabel(AN_ID))).isMissing).toBe(false)
   })
 
   it('keeps the real failure when the body is not JSON', async () => {
@@ -303,6 +321,6 @@ describe('the saved-labels client', () => {
   it('does not try to read a body from a 204', async () => {
     // `DELETE` answers 204 with nothing at all; asking for JSON throws.
     vi.stubGlobal('fetch', respond(204))
-    await expect(deleteLabel('abc')).resolves.toBeUndefined()
+    await expect(deleteLabel(AN_ID)).resolves.toBeUndefined()
   })
 })

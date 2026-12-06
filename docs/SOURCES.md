@@ -79,6 +79,10 @@ order and the names of their colors, as the summaries describe them; no rule cit
 | document | how it is used | link |
 |---|---|---|
 | **Web Content Accessibility Guidelines (WCAG) 2.2**, level AA | Text contrast of 4.5:1 and non-text contrast of 3:1 (`apps/web/src/assets/theme.test.ts`), and the 24 px target size | [W3C](https://www.w3.org/TR/WCAG22/) |
+| **Unicode Standard Annex #44, Unicode Character Database**, Unicode 18.0.0, revision 38 (2026-09-02), § 5.3, Table 9, read 2026-12-05 | The Default_Ignorable_Code_Point property, generated from Cf, the variation selectors and other ignorables less white space and the format characters "that should be visible": the characters removed from every label field, and from the editor's draft before layout, the rules and a save (`packages/label-core/src/text/invisibleCharacters.ts`) | [Unicode](https://www.unicode.org/reports/tr44/) |
+| **The Unicode Standard, Version 18.0**, Core Specification, § 5.3, "Default Ignorable Code Points", and § 5.21.6, read 2026-12-05 | That such a character "usually ... should not be displayed with a visible fallback glyph, but instead simply not be rendered at all", which is why one could make a label read differently from what was judged | [Unicode](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-5/) |
+| **Unicode Standard Annex #9, Unicode Bidirectional Algorithm**, Unicode 18.0.0, revision 52 (2026-09-01), §§ 2.1 to 2.6, read 2026-12-05 | The explicit directional embeddings, overrides and isolates and the implicit marks LRM, RLM and ALM, all default ignorable, which made the preview read differently from the print | [Unicode](https://www.unicode.org/reports/tr9/) |
+| **Permissions Policy**, W3C Working Draft, 26 October 2026, §§ 2, 5.2 and 6.1, read 2026-12-05 | The `Permissions-Policy` header as a structured-field dictionary, with `self` and the empty list `()`, which keeps the camera to this origin and denies the microphone and location (`apps/api/src/app.ts`) | [W3C](https://www.w3.org/TR/permissions-policy/) |
 
 ## The MCP server
 

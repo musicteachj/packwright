@@ -71,6 +71,7 @@ import {
   type UsFoodNutritionFacts,
   type UsFoodResponsibleFirm,
 } from '../templates/usFood'
+import { trimWhiteSpace, withoutInvisibleCharacters } from '../text/invisibleCharacters'
 import { EMBEDDED_FONT_FAMILIES } from '../text/faces'
 
 /**
@@ -211,6 +212,21 @@ export const INPUT_BOUNDS = {
 
 const B = INPUT_BOUNDS
 
+/**
+ * A string printed on, or used to build, a label, with every invisible character
+ * removed (`text/invisibleCharacters.ts` says what they are and why).
+ *
+ * **Removed rather than refused.** The first version refused them, and a review of that answer
+ * showed two costs: soft hyphens and zero-width spaces arrive in text pasted from PDFs and web
+ * pages, and a refusal names a character nobody can see to delete; and a saved label already
+ * holding one would have stopped opening, because a read re-parses the stored document. Removed,
+ * what is stored is what is drawn and what the rules judge, by construction. `overwrite` keeps
+ * this a string schema, so the bounds after it count the visible text. `params` are `z.string`'s
+ * own, for a field with its own message for a missing value.
+ */
+const labelText = (params?: Parameters<typeof z.string>[0]) =>
+  z.string(params).overwrite(withoutInvisibleCharacters)
+
 /** A type size, as an em in millimeters, between the floor and the ceiling above. */
 const fontSizeMm = () => z.number().min(B.fontSizeMinMm).max(B.fontSizeMaxMm)
 
@@ -228,7 +244,7 @@ export const StockSchema = z.object({
 })
 
 export const Artwork = z.object({
-  text: z.string().min(1).max(B.artworkText),
+  text: labelText().min(1).max(B.artworkText),
   anchor: z.enum(ANCHORS),
   widthMm: printedMm(),
   heightMm: printedMm(),
@@ -249,26 +265,22 @@ export const Artwork = z.object({
 // text 02008R1272-20260701 (EU Publications Office); 29 CFR 1910.1200(f)(12) from
 // the eCFR as of 2026-10-01.
 export const DigitalLink = z.object({
-  domain: z
-    .string()
+  domain: labelText()
     .min(1)
     .max(B.domain)
     .describe(
       'The resolver’s whole origin, scheme included: "https://id.example.com", not ' +
         '"id.example.com".',
     ),
-  lot: z
-    .string()
+  lot: labelText()
     .max(B.aiValue)
     .optional()
     .describe('Batch or lot number, GS1 Application Identifier (10).'),
-  serial: z
-    .string()
+  serial: labelText()
     .max(B.aiValue)
     .optional()
     .describe('Serial number, GS1 Application Identifier (21).'),
-  expiry: z
-    .string()
+  expiry: labelText()
     .max(B.aiValue)
     .optional()
     .describe('Expiration date as YYMMDD, GS1 Application Identifier (17).'),
@@ -283,12 +295,10 @@ export const DigitalLink = z.object({
 })
 
 export const UpcARequest = z.object({
-  gtin: z
-    .string()
-    .regex(
-      new RegExp(`^[0-9]{${GTIN_LENGTH}}$`),
-      `A GTIN-12 is exactly ${GTIN_LENGTH} digits, check digit included`,
-    ),
+  gtin: labelText().regex(
+    new RegExp(`^[0-9]{${GTIN_LENGTH}}$`),
+    `A GTIN-12 is exactly ${GTIN_LENGTH} digits, check digit included`,
+  ),
   // The specification's 0.8–2.0 range is a rule, reported with its citation
   // against the resolved layout; zero or negative is not a symbol at all, and the
   // ceiling is far past the range (`INPUT_BOUNDS`).
@@ -356,9 +366,9 @@ export function toDigitalLink(link: z.infer<typeof DigitalLink>): DigitalLinkDat
 }
 
 export const GhsSupplierSchema = z.object({
-  name: z.string().min(1).max(B.name),
-  address: z.string().min(1).max(B.address),
-  telephone: z.string().max(B.telephone).optional(),
+  name: labelText().min(1).max(B.name),
+  address: labelText().min(1).max(B.address),
+  telephone: labelText().max(B.telephone).optional(),
 })
 
 /**
@@ -464,7 +474,7 @@ function statementCodesMatchRegime(value: StatementCodeCarrier, ctx: z.Refinemen
  */
 const GhsRequestShape = z.object({
   regime: z.enum(GHS_REGIMES),
-  productIdentifier: z.string().min(1).max(B.productIdentifier),
+  productIdentifier: labelText().min(1).max(B.productIdentifier),
   // Bounded below only, and required. Capacity selects the CLP Table 1.3 band
   // that every dimensional rule is measured against; defaulting it would invent
   // a requirement the caller never stated. No ceiling: it selects a band and is
@@ -510,12 +520,12 @@ const GhsRequestShape = z.object({
   // and canonicalises to nothing, so the check below reported ““” has no verified
   // text” — a message naming no code, about a code the caller cannot find.
   hazardStatementCodes: z
-    .array(z.string().trim().min(1).max(B.statementCode))
+    .array(labelText().trim().min(1).max(B.statementCode))
     .max(B.statementCodes)
     .transform(distinctCodes)
     .optional(),
   precautionaryStatementCodes: z
-    .array(z.string().trim().min(1).max(B.statementCode))
+    .array(labelText().trim().min(1).max(B.statementCode))
     .max(B.statementCodes)
     .transform(distinctCodes)
     .optional(),
@@ -528,7 +538,7 @@ const GhsRequestShape = z.object({
         '1910.1200(f)(12) on a US label, CLP Annex I section 1.5 on an EU one. Stated, not ' +
         'inferred from the capacity.',
     ),
-  outerPackageStatement: z.string().max(B.statement).optional(),
+  outerPackageStatement: labelText().max(B.statement).optional(),
   pictogramSideMm: printedMm()
     .optional()
     .describe(
@@ -597,11 +607,11 @@ export const ContainerSchema = z.discriminatedUnion('shape', [
  * request rather than a non-compliant label, and the schema is the right place
  * for those.
  */
-export const NON_COMPLIANT_BUT_WELL_FORMED = z.string()
+export const NON_COMPLIANT_BUT_WELL_FORMED = labelText()
 
 export const NetQuantitySchema = z.object({
   inchPound: NON_COMPLIANT_BUT_WELL_FORMED.max(B.netQuantity),
-  metric: z.string().max(B.netQuantity).optional(),
+  metric: labelText().max(B.netQuantity).optional(),
   packaging: z.enum(US_FOOD_PACKAGINGS).optional(),
 })
 
@@ -615,19 +625,19 @@ export const IngredientSchema = z.object({
   // nothing while reporting a clean allergen check — the exact false clearance
   // the GHS hazard-class enum was tightened for.
   allergen: z.enum(MAJOR_FOOD_ALLERGEN_IDS).optional(),
-  allergenSpecificType: z.string().max(B.allergenSpecificType).optional(),
+  allergenSpecificType: labelText().max(B.allergenSpecificType).optional(),
   declareInline: z.boolean().optional(),
 })
 
 export const ResponsibleFirmSchema = z.object({
   name: NON_COMPLIANT_BUT_WELL_FORMED.max(B.name),
   isManufacturer: z.boolean(),
-  qualifyingPhrase: z.string().max(B.qualifyingPhrase).optional(),
-  streetAddress: z.string().max(B.streetAddress).optional(),
+  qualifyingPhrase: labelText().max(B.qualifyingPhrase).optional(),
+  streetAddress: labelText().max(B.streetAddress).optional(),
   streetAddressInDirectory: z.boolean().optional(),
-  city: z.string().max(B.city),
-  state: z.string().max(B.state),
-  zip: z.string().max(B.zip).optional(),
+  city: labelText().max(B.city),
+  state: labelText().max(B.state),
+  zip: labelText().max(B.zip).optional(),
 })
 
 /**
@@ -772,7 +782,7 @@ export const NutritionFactsSchema = z.object({
     .object({
       mode: z.enum(NUTRITION_COLUMN_MODES),
       basis: z.enum(DUAL_COLUMN_BASES).optional(),
-      headings: z.tuple([z.string().max(B.heading), z.string().max(B.heading)]).optional(),
+      headings: z.tuple([labelText().max(B.heading), labelText().max(B.heading)]).optional(),
       // Zod **strips** unknown keys rather than rejecting them, so a field missing
       // here is silently dropped: a document carrying `secondAmounts` previewed
       // with a populated second column in the browser and exported a blank one,
@@ -792,7 +802,7 @@ export const NutritionFactsSchema = z.object({
     .object({
       amount: z.number().positive(),
       unit: z.enum(['g', 'mL']),
-      category: z.string().max(B.category),
+      category: labelText().max(B.category),
     })
     .optional(),
   packageContent: z.number().positive().optional(),
@@ -861,8 +871,8 @@ export const UsFoodRequestBase = z.object({
       z.object({ kind: z.enum(US_FOOD_INGREDIENTS_EXEMPTIONS_CLAIMED_ALONE) }),
       z.object({
         kind: z.literal('assortment'),
-        statement: z.string().max(B.statement),
-        mayBePresent: z.array(z.string().max(B.ingredientName)).max(B.ingredients),
+        statement: labelText().max(B.statement),
+        mayBePresent: z.array(labelText().max(B.ingredientName)).max(B.ingredients),
       }),
     ])
     .optional(),
@@ -897,7 +907,7 @@ export const UsFoodRequestBase = z.object({
       z.object({
         kind: z.literal('small-package'),
         availableSurfaceSqInches: z.number().positive(),
-        contactLine: z.string().max(B.contactLine),
+        contactLine: labelText().max(B.contactLine),
       }),
       z.object({ kind: z.literal('unit-container'), wording: z.enum(UNIT_CONTAINER_WORDINGS) }),
       z.object({
@@ -974,7 +984,7 @@ export function toContainer(
 }
 
 /** Required, trimmed, and not unique — two drafts of the same product is normal. */
-const SavedLabelName = z.string().trim().min(1).max(120)
+const SavedLabelName = labelText().trim().min(1).max(120)
 
 /**
  * A saved label, as it arrives and as it comes back out.
@@ -1120,6 +1130,10 @@ export const CheckStockSchema = z.strictObject(
  * refused for its missing `uri`, with this message.
  */
 export const PrintedDigitalLink = z.object({
+  // The one string not cleaned of invisible characters (`labelText`). It is judged as written,
+  // and a character the QR Code carries but nobody can see is exactly what the Digital Link rule
+  // reports as needing percent-encoding; removing it first would clear a link no resolver parses
+  // (portfolio review, 2026-12-05).
   uri: z
     .string({
       error:
@@ -1127,7 +1141,7 @@ export const PrintedDigitalLink = z.object({
         '"https://id.example.com/01/00036000291452". check_label takes no domain or ' +
         'convenience-alpha setting: it reads them from the URI.',
     })
-    .trim()
+    .overwrite(trimWhiteSpace)
     .min(1)
     .max(B.printedUri)
     .describe(

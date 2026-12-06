@@ -85,6 +85,7 @@ import * as uncheckable from './judge/uncheckable'
 import * as schemaBarrel from './schema/index'
 import * as labelDocumentSchema from './schema/labelDocument'
 import * as textFaces from './text/faces'
+import * as textInvisible from './text/invisibleCharacters'
 
 /**
  * Every public symbol must be reachable from its module's barrel.
@@ -238,6 +239,7 @@ const MODULES: ReadonlyArray<readonly [name: string, barrel: object, members: Me
     textBarrel,
     [
       ['faces.ts', textFaces],
+      ['invisibleCharacters.ts', textInvisible],
       ['measure.ts', textMeasure],
       ['metrics.ts', textMetrics],
     ],

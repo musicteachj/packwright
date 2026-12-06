@@ -22,6 +22,8 @@ import {
   layOutLabel,
   normaliseScannedGtin,
   uncheckableIn,
+  withoutInvisibleCharacters,
+  withoutInvisibleCharactersIn,
   type DeclinedCheck,
   type ElementId,
   type Finding,
@@ -175,6 +177,18 @@ export const useLabelDocumentStore = defineStore('labelDocument', () => {
   const foodStock = reactive<LabelStock>({ ...DEFAULT_US_FOOD_STOCK })
 
   /**
+   * Each document as the server will hold it: every string with its invisible characters removed
+   * (`withoutInvisibleCharactersIn`). The form edits the documents above as typed; layout, the
+   * rules and the save read these, so the preview, every verdict and what is saved are about the
+   * same text. Before, a draft holding a right-to-left override previewed reversed beside a
+   * verdict that had read it in stored order, and a name of nothing but U+200B was filled in to
+   * a rule while the preview drew nothing (portfolio review, 2026-12-05).
+   */
+  const cleanData = computed(() => withoutInvisibleCharactersIn<UpcALabelData>(data))
+  const cleanGhsData = computed(() => withoutInvisibleCharactersIn<GhsLabelData>(ghsData))
+  const cleanFoodData = computed(() => withoutInvisibleCharactersIn<UsFoodLabelData>(foodData))
+
+  /**
    * The element a finding or a form field is currently pointing at.
    *
    * One piece of state carries the whole finding ↔ canvas ↔ form link. Both
@@ -208,11 +222,16 @@ export const useLabelDocumentStore = defineStore('labelDocument', () => {
       const layout =
         labelType.value === 'gs1-retail'
           ? encoder === null
-            ? placeholderUpcALayout({ data, stock })
-            : layOutLabel({ labelType: 'gs1-retail', data, stock, barcode: encoder })
+            ? placeholderUpcALayout({ data: cleanData.value, stock })
+            : layOutLabel({
+                labelType: 'gs1-retail',
+                data: cleanData.value,
+                stock,
+                barcode: encoder,
+              })
           : labelType.value === 'ghs-chemical'
-            ? layOutLabel({ labelType: 'ghs-chemical', data: ghsData, stock: ghsStock })
-            : layOutLabel({ labelType: 'us-food', data: foodData, stock: foodStock })
+            ? layOutLabel({ labelType: 'ghs-chemical', data: cleanGhsData.value, stock: ghsStock })
+            : layOutLabel({ labelType: 'us-food', data: cleanFoodData.value, stock: foodStock })
       return { layout, error: null }
     } catch (error) {
       // `SymbolLayoutError` too, which is its own class: the judge refuses it, and the
@@ -259,18 +278,18 @@ export const useLabelDocumentStore = defineStore('labelDocument', () => {
     if (!resolvedLayout || encoderPending.value) return undefined
     switch (labelType.value) {
       case 'gs1-retail':
-        return { labelType: 'gs1-retail', data, stock, layout: resolvedLayout }
+        return { labelType: 'gs1-retail', data: cleanData.value, stock, layout: resolvedLayout }
       case 'ghs-chemical':
         return {
           labelType: 'ghs-chemical',
-          data: ghsData,
+          data: cleanGhsData.value,
           stock: ghsStock,
           layout: resolvedLayout,
         }
       case 'us-food':
         return {
           labelType: 'us-food',
-          data: foodData,
+          data: cleanFoodData.value,
           stock: foodStock,
           layout: resolvedLayout,
         }
@@ -411,10 +430,16 @@ export const useLabelDocumentStore = defineStore('labelDocument', () => {
    * one answers nothing.
    */
   const snapshotFor = (type: LabelType): DocumentSnapshot => ({
-    name: savedName.value,
+    name: withoutInvisibleCharacters(savedName.value),
     labelType: type,
     stock: type === 'gs1-retail' ? stock : type === 'ghs-chemical' ? ghsStock : foodStock,
-    data: type === 'gs1-retail' ? data : type === 'ghs-chemical' ? ghsData : foodData,
+    // Cleaned, as the server will store it, so what a save marks as written is what was written.
+    data:
+      type === 'gs1-retail'
+        ? cleanData.value
+        : type === 'ghs-chemical'
+          ? cleanGhsData.value
+          : cleanFoodData.value,
   })
 
   /** The active type's document, in the shape the API stores. */
@@ -552,7 +577,10 @@ export const useLabelDocumentStore = defineStore('labelDocument', () => {
     // and then, matching the baseline, read as saved. A newer name stays, and
     // stays unsaved, because the baseline below records the name the server
     // holds. Found by review.
-    if (savedName.value.trim() === written.name) savedName.value = name
+    // Compared as it was sent: without invisible characters, then trimmed (`EditorView.vue`,
+    // `savedInput`). Compared raw, "Foo\u200B " never matched the "Foo" the server stored, and the
+    // label read as unsaved straight after a save (portfolio review, 2026-12-05).
+    if (withoutInvisibleCharacters(savedName.value).trim() === written.name) savedName.value = name
     // **What was written, not what is on screen now.** The baseline was taken
     // when the Save answered, so an edit typed while it was out was marked
     // saved — "Saved" in the header, nothing for the leave guards to defend —

@@ -49,6 +49,7 @@ import {
   withoutTrailingSlashes,
 } from '../../gs1/digitalLink'
 import type { Gs1Element } from '../../gs1/elementString'
+import { trimWhiteSpace, withInvisibleCharactersShown } from '../../text/invisibleCharacters'
 import type { Citation, Finding } from '../../types/index'
 import { finding, passedOnDocument } from '../finding'
 import type { Decline, Gs1RetailContext, Gs1RetailRule } from '../types'
@@ -122,7 +123,9 @@ type As = 'printed' | 'built' | 'configured'
  * and each time the copy was the one missing a refusal (found by review on #97).
  */
 function judgedAsWritten(written: string, gtin: string, as: As): Verdict {
-  const uri = written.trim()
+  // As the parser trims it: `String.prototype.trim` removed a byte order mark from the quote, so
+  // a link refused for one was quoted as a clean link (portfolio review, 2026-12-05).
+  const uri = trimWhiteSpace(written)
   const invalid = (reason: string): Finding =>
     finding(digitalLinkRule, {
       code: GS1_DIGITAL_LINK_INVALID,
@@ -215,11 +218,15 @@ function verdictOf(
       : ` Its query parameters ${extensions.map((key) => `\`${key}\``).join(', ')} are not ` +
         "GS1's, and are judged as URI text only."
 
+  // Shown as `finding()` shows a quote: this sentence carries text decoded from the link and is
+  // appended to a finding after `finding()` has built it, or said as a declined check's reason.
   const limit =
     unjudged.length === 0
       ? undefined
-      : `The Digital Link as ${as} carries ${unjudged.join('; and ')}. Packwright does not ` +
-        'judge that either way, so the link is not passed: a limit of this tool.'
+      : withInvisibleCharactersShown(
+          `The Digital Link as ${as} carries ${unjudged.join('; and ')}. Packwright does not ` +
+            'judge that either way, so the link is not passed: a limit of this tool.',
+        )
 
   if (findings.length === 0) {
     if (limit !== undefined) return { findings, limit }

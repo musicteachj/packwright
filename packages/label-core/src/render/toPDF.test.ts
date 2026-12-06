@@ -141,6 +141,37 @@ describe('toPDF', () => {
     expect(xs[2]).toBeCloseTo(28.3465 - 8, 3)
   })
 
+  it('draws text without invisible characters, as the SVG preview does', () => {
+    // Every door cleans a document before layout; this is the renderers' shared backstop, so
+    // the two cannot draw different text (portfolio review, 2026-12-05).
+    const canvas = recordingCanvas()
+    toPDF(
+      {
+        widthMm: 50,
+        heightMm: 20,
+        symbols: [],
+        pictograms: [],
+        elements: [],
+        omissions: [],
+        primitives: [
+          {
+            kind: 'text' as const,
+            xMm: 10,
+            baselineYMm: 10,
+            text: 'whey (\u202Emi\u200Blk)',
+            fontSizeMm: 2,
+            fontFamily: 'IBM Plex Mono',
+            fill: '000000',
+            anchor: 'start' as const,
+          },
+        ],
+      },
+      canvas,
+    )
+    const drawn = canvas.calls.filter((c) => c.op === 'text').map((c) => c.args[0] as string)
+    expect(drawn.join('')).toBe('whey (milk)')
+  })
+
   it('maps font families through the caller’s registry when given one', () => {
     const canvas = recordingCanvas()
     toPDF(layout(), canvas, { fontFor: (family) => `registered:${family}` })

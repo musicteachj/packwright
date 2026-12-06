@@ -1,16 +1,12 @@
 # Backlog
 
-> **Frozen until Phase 8 is deployed (James's decision, 2026-10-17).** This file is a record of why things were
-> not done, not a plan of what to do next. Until then, a finding gets work only if it is a false clearance, a
-> citation that does not say, or cannot be shown to say, what the finding claims, a crash, data loss or a
-> security hole. Anything else is listed on its pull request, and **nothing is added to
-> this file until then** (James, 2026-10-19: one line per finding still grew it by every review). Nobody offers
-> an entry as the next piece of work. Where a section below calls an
-> entry worth doing, schedulable or a chore to do first, this notice governs. The file was pared down from 1,802
-> lines to 888 on 2026-10-09 (`a422483`) and had grown to 1,242 eight days later, every review adding to it, and
-> a file this size reads as a to-do list whatever its header says. Once Phase 8 is deployed it is decided once:
-> the few entries worth doing move to a short list of their own, and this file is archived where the code
-> comments that point into it still resolve.
+> **A record, not a plan.** This file records findings that were real and deliberately not worked on, each with its
+> reason, so a later reader can tell a decision from an oversight. From 2026-10-17 until Phase 8 was deployed it was
+> frozen: only false clearances, unverifiable citations, crashes, data loss and security holes got work, and nothing
+> new was added here. Phase 8 is complete: the demo is live, and `v1.0.0` was tagged on 2026-12-05. The step the
+> freeze promised for afterward is still to be decided: the few entries worth doing move to a short list of their
+> own, and this file is archived where the code comments that point into it still resolve. Until then, where a
+> section below calls an entry worth doing, read it as the reasoning at the time, not as the next piece of work.
 
 Things found and deliberately **not** done, with the reason. Mostly review findings that were real but
 outside the stage that surfaced them.

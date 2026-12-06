@@ -60,6 +60,8 @@
  */
 
 import { GHS_PICTOGRAM_CODES, GHS_SIGNAL_WORDS, type GhsLabelData } from '@packwright/label-core'
+import { INPUT_BOUNDS } from '@packwright/label-core/schema'
+import { withoutInvisibleCharacters } from '@packwright/label-core'
 import { z } from 'zod'
 
 /**
@@ -78,6 +80,27 @@ const observed = <T extends z.ZodTypeAny>(value: T) =>
     })
     .optional()
 
+/**
+ * The longest each single-valued reading may be (the product identifier and the outer package
+ * statement): the bounds the saved-label and export routes
+ * apply to the same fields (`INPUT_BOUNDS`), so none is one the editor would refuse for its
+ * length. Before the portfolio review of 2026-12-05 only `max_tokens` bounded them. A field over
+ * its bound is dropped with a warning, as any field that fails this schema is (`extract.ts`).
+ *
+ * Each bound counts the visible text, as the editor's does: invisible characters are removed
+ * first here too (`withoutInvisibleCharacters`), so a reading is never dropped for a length the
+ * editor would have accepted.
+ *
+ * **The statement codes and the supplier's parts are not bounded here, on purpose.** `validate`
+ * drops a whole top-level field on any issue under it, so one over-long part would cost every
+ * part beside it: a whole line of codes read as one entry would take every H-statement with it,
+ * and a label could reach the rules with none and nothing to say they were printed; an address
+ * run on across several sites would take the name and telephone read correctly beside it. Left
+ * unbounded, each is shown to the person, and the editor refuses only the part over its length,
+ * with that field named.
+ */
+const B = INPUT_BOUNDS
+
 export const GhsSupplierObservation = z.object({
   name: z.string().min(1),
   address: z.string().min(1),
@@ -90,13 +113,17 @@ export const GhsSupplierObservation = z.object({
  * one side and not the other is drift no test would catch.
  */
 export const GhsExtraction = z.object({
-  productIdentifier: observed(z.string().min(1)),
+  productIdentifier: observed(
+    z.string().overwrite(withoutInvisibleCharacters).min(1).max(B.productIdentifier),
+  ),
   signalWords: observed(z.array(z.enum(GHS_SIGNAL_WORDS))),
   pictograms: observed(z.array(z.enum(GHS_PICTOGRAM_CODES))),
   hazardStatementCodes: observed(z.array(z.string().min(1))),
   precautionaryStatementCodes: observed(z.array(z.string().min(1))),
   supplier: observed(GhsSupplierObservation),
-  outerPackageStatement: observed(z.string().min(1)),
+  outerPackageStatement: observed(
+    z.string().overwrite(withoutInvisibleCharacters).min(1).max(B.statement),
+  ),
 })
 
 export type GhsExtraction = z.infer<typeof GhsExtraction>

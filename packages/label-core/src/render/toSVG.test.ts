@@ -104,3 +104,38 @@ describe('toSVG escapes every interpolated value', () => {
     expect(svg).toContain('x="1" y="2" width="3" height="4"')
   })
 })
+
+describe('toSVG draws text in the order the rules read it', () => {
+  // The editor judges a draft in the browser before any schema sees it, and a browser draws
+  // SVG text through the bidirectional algorithm. With the override in place this preview read
+  // "whey (.)klim" beside an allergen verdict that had found "milk" (portfolio review,
+  // 2026-12-05).
+  const textOf = (text: string): string =>
+    toSVG(
+      wrap([
+        {
+          kind: 'text',
+          xMm: 1,
+          baselineYMm: 5,
+          text,
+          fontSizeMm: 2,
+          fontFamily: 'Inter',
+          fill: '000000',
+          anchor: 'start',
+        },
+      ]),
+    )
+
+  it.each([
+    ['an override', 'whey (\u202Emilk).'],
+    ['an embedding', 'whey (\u202Bmilk\u202C).'],
+    ['an isolate', 'whey (\u2067milk\u2069).'],
+    ['a mark', 'whey (\u200Fmilk).'],
+    ['a zero-width space', 'whey (mi\u200Blk).'],
+    ['a soft hyphen', 'whey (mi\u00ADlk).'],
+  ])('leaves out %s, so the preview shows the stored order', (_kind, text) => {
+    const svg = textOf(text)
+    expect(svg).toContain('>whey (milk).</text>')
+    expect(svg).not.toMatch(/\p{Cf}/u)
+  })
+})

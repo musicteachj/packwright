@@ -47,6 +47,15 @@ describe('content security policy', () => {
   })
 })
 
+describe('permissions policy', () => {
+  it('lets this origin alone use the camera, and nobody the microphone or location', async () => {
+    const response = await request(app).get('/health')
+    expect(response.headers['permissions-policy']).toBe(
+      'camera=(self), microphone=(), geolocation=()',
+    )
+  })
+})
+
 describe('unknown routes', () => {
   it('404s as JSON rather than HTML', async () => {
     const response = await request(app).get('/nope')

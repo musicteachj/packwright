@@ -22,6 +22,7 @@
 
 import {
   judgeLabel,
+  withoutInvisibleCharactersIn,
   type DeclinedCheck,
   type DeclinedFact,
   type Finding,
@@ -95,7 +96,17 @@ export function auditReport(
   // reading cannot carry. The label is one printed elsewhere, so its pictogram
   // symbols and its type sizes are not judged from Packwright's reconstruction of
   // it, as `check_label` does not. See `LabelSubject`.
-  const judged = judgeLabel({ labelType: 'ghs-chemical', data, stock, subject: 'described' })
+  //
+  // Judged on the reading with its invisible characters removed, as the editor judges a draft
+  // and the schema stores one: a telephone read as U+200B alone is blank to a reader and drawn
+  // as nothing, but not blank to `trim`, so the small-container rule took it for a number
+  // (portfolio review, 2026-12-05).
+  const judged = judgeLabel({
+    labelType: 'ghs-chemical',
+    data: withoutInvisibleCharactersIn(data),
+    stock,
+    subject: 'described',
+  })
   // The engine declines input that describes no drawing at all — a capacity of
   // zero, a stock with no area. That is a refusal with a reason, not a crash,
   // and the reason is already written as a sentence for a reader.
