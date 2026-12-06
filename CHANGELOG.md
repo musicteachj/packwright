@@ -9,6 +9,27 @@ and each release pull request from `dev` into `main` cuts them into a version.
 
 ## [Unreleased]
 
+### Changed
+
+- **The README leads with the product, and the docs say what is true now.** A review of the repository as a hiring
+  reader meets it (2026-12-05) found the live demo linked only at line 86, no picture of the app, and status text
+  that contradicted the deployment. The README now opens with links to the live demo, the MCP guide, what is not
+  checked and the source index, and a screenshot of the editor reporting a quiet-zone finding with its GS1
+  citation; an architecture diagram and a food-label screenshot follow the design section. It says how the public
+  audit is guarded (Turnstile, five reads per visitor a day, a monthly budget) where it had said a key was needed,
+  states that nothing typed reaches a language model, gives the current test counts, and gains a section on how
+  the project was built with an AI pair and what kept that trustworthy. `docs/DESIGN.md`'s status table records
+  Phase 8 as complete, `docs/BACKLOG.md`'s notice no longer says it is frozen until a deployment that has
+  happened, and `docs/USE-FROM-YOUR-AI.md` no longer says the connector serves once the deployment is live.
+- **`CLAUDE.md` is written for a reader as well as for the coding agent.** It keeps the correctness invariants,
+  architecture, stack and conventions, and a short new section on how changes are made: approval for each commit,
+  push and pull request, a review before every commit and of every pull request, a mutation test for every fix,
+  and the question every rule change must answer. The long working notes behind that section (the evidence for
+  each review level, budget limits, dated decisions) moved to `CLAUDE.local.md`, which `.gitignore` keeps out of
+  the repository and Claude Code loads beside `CLAUDE.md`. The public file also lost its em dashes and British
+  spellings, except where a quoted regulatory text spells it so. `docs/BACKLOG.md`'s notice says the freeze has
+  reached its end condition and that the archive step it promised is still to be decided.
+
 ## [1.0.0] - 2026-12-05
 
 The first release, and the whole of the build up to it: Phases 1 to 8 of `docs/DESIGN.md`. Packwright draws
