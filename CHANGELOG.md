@@ -11,6 +11,9 @@ and each release pull request from `dev` into `main` cuts them into a version.
 
 ### Changed
 
+- **The go-live date is 2026-11-24 everywhere.** The README, `docs/DESIGN.md`'s status table and the 1.0.0 notes
+  below said 2026-11-23, the day the deploy job and the first deploy fixes were merged; the readiness plan and the
+  portfolio's master plan record go-live as 2026-11-24, which James confirmed.
 - **The README leads with the product, and the docs say what is true now.** A review of the repository as a hiring
   reader meets it (2026-12-05) found the live demo linked only at line 86, no picture of the app, and status text
   that contradicted the deployment. The README now opens with links to the live demo, the MCP guide, what is not
@@ -37,7 +40,7 @@ GS1 retail (UPC-A), GHS chemical (EU CLP, and US OSHA in part) and US FDA food l
 renders the browser preview and the PDF export from the same resolved layout, and checks each label against the
 rules it implements, citing the provision behind every finding. Around the engine are the editor, the rules
 page, the barcode scanner, saved labels, the photo audit (the model reads, the rules judge) and the read-only
-MCP server at `/mcp`. It went live at https://packwright.jameslittlefield.net on 2026-11-23. Everything below
+MCP server at `/mcp`. It went live at https://packwright.jameslittlefield.net on 2026-11-24. Everything below
 accumulated under Unreleased while it was built, so it reads as a development log rather than as release notes.
 
 ### Security

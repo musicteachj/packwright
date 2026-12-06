@@ -897,7 +897,7 @@ copy-adapt from the old repo.
 | 5 · US food label | **Complete** — six stages; the aggregate and bilingual displays deferred to `BACKLOG.md` |
 | 6 · Scanning, persistence, catalogue | **Complete** — code-complete; scanning a real product barcode by phone is outstanding |
 | 7 · Label audit from a photo | **Complete** — three stages; a photographed label is read, confirmed and judged |
-| 8 · Deployment | **Complete**: live at https://packwright.jameslittlefield.net since 2026-11-23, and `v1.0.0` tagged on 2026-12-05 (`docs/plans/2026-11-19-portfolio-demo-readiness.md`) |
+| 8 · Deployment | **Complete**: live at https://packwright.jameslittlefield.net since 2026-11-24, and `v1.0.0` tagged on 2026-12-05 (`docs/plans/2026-11-19-portfolio-demo-readiness.md`) |
 
 The app runs on AWS behind the portfolio's shared infrastructure (the `portfolio-infra` repository), with MongoDB
 Atlas for saved labels. An Anthropic API key stays **optional** locally, so that a checkout without one runs the
