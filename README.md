@@ -110,9 +110,9 @@ with the re-checks after each fix beside it.
 
 ## Status
 
-Phases 1 to 8 of [`docs/DESIGN.md`](docs/DESIGN.md) are complete, and `v1.0.0` is the first release. The
-public demo has been live at https://packwright.jameslittlefield.net since 2026-11-24; Packwright's part of the
-portfolio deployment is [`docs/plans/2026-11-19-portfolio-demo-readiness.md`](docs/plans/2026-11-19-portfolio-demo-readiness.md).
+Phases 1 to 8 of [`docs/DESIGN.md`](docs/DESIGN.md) are complete. `v1.0.0` was the first release, and `v1.0.1`
+the current one. The public demo has been live at https://packwright.jameslittlefield.net since 2026-11-24;
+Packwright's part of the portfolio deployment is [`docs/plans/2026-11-19-portfolio-demo-readiness.md`](docs/plans/2026-11-19-portfolio-demo-readiness.md).
 
 - **Labels:** GS1 retail (UPC-A), GHS chemical (EU CLP, and US OSHA in part) and US FDA food labels, each drawn to
   millimeter geometry, rendered to SVG and PDF from one resolved layout, and judged on what was drawn. The editor at
