@@ -29,9 +29,10 @@ visitor, or a visitor's AI, could type into it.
   label already holding one opens without it. The exception is a printed Digital Link sent to `check_label`, which
   is judged as written: there an invisible character is the defect, and the Digital Link rule reports it. A
   finding's quote shows such a character as a visible marker, `<U+202E>`, so the defect can be seen and nothing
-  hidden reaches an assistant through `/mcp`. The link is trimmed of white space only: `String.prototype.trim`,
-  which the schema and the Digital Link parser both used, also removes a byte order mark, so a link beginning with
-  one was cleared, a false clearance older than this review. They are removed rather than refused,
+  hidden reaches an assistant through `/mcp`. The link is trimmed of exactly what `String.prototype.trim` removes
+  except a byte order mark: `trim`, which the schema, the Digital Link parser and the rule's quote all used,
+  removes one, so a link beginning with it was cleared, a false clearance older than this review. (Unicode's
+  White_Space set, tried first, would have cleared a link ending in U+0085 instead.) They are removed rather than refused,
   because soft hyphens and zero-width spaces come in with text pasted from PDFs and nobody can find an invisible
   character to delete it. The editor judges a draft in the browser without the schema, so its store now cleans
   the draft once, where it is handed to layout, the rules and the save: the preview, every verdict and what is

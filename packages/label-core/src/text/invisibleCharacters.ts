@@ -80,21 +80,30 @@ export function withoutInvisibleCharactersIn<T>(value: T): T {
   return value
 }
 
-const WHITE_SPACE = /\p{White_Space}/u
+/**
+ * What `String.prototype.trim` removes, less U+FEFF: ECMAScript's WhiteSpace (tab, vertical tab,
+ * form feed, the space separators Zs, and U+FEFF) and LineTerminator (line feed, carriage
+ * return, U+2028, U+2029), ECMA-262 §§ 12.2 and 12.3.
+ *
+ * Not Unicode's White_Space property, which a first version used: it adds U+0085, a C1 control
+ * that `trim` keeps, so a link ending in one was trimmed clean and cleared (portfolio review,
+ * 2026-12-05).
+ */
+const TRIMMED = /[\t\n\v\f\r\p{Zs}\u2028\u2029]/u
 
 /**
- * The text without white space at either end, where white space is Unicode's White_Space
- * property and nothing more.
+ * The text without white space at either end, as `String.prototype.trim` would leave it except
+ * that a byte order mark, U+FEFF, is kept.
  *
- * Not `String.prototype.trim`, which also removes U+FEFF, the byte order mark: a printed
- * Digital Link that began with one was trimmed clean before its rule could report it, and a QR
- * Code no resolver parses was cleared (portfolio review, 2026-12-05). A loop rather than an
- * anchored pattern, which backtracks on a long run of spaces that does not reach the end.
+ * `trim` removes U+FEFF, and a printed Digital Link that began with one was trimmed clean before
+ * its rule could report it, so a QR Code no resolver parses was cleared (portfolio review,
+ * 2026-12-05). A loop rather than an anchored pattern, which backtracks on a long run of spaces
+ * that does not reach the end.
  */
 export function trimWhiteSpace(text: string): string {
   let start = 0
   let end = text.length
-  while (start < end && WHITE_SPACE.test(text[start]!)) start++
-  while (end > start && WHITE_SPACE.test(text[end - 1]!)) end--
+  while (start < end && TRIMMED.test(text[start]!)) start++
+  while (end > start && TRIMMED.test(text[end - 1]!)) end--
   return text.slice(start, end)
 }

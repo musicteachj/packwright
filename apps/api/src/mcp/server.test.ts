@@ -194,6 +194,28 @@ describe.each(['legacy', 'modern'] as const)('in the %s protocol era', (era) => 
         },
       },
     })
+    const report = JSON.parse(textOf(result)) as {
+      findings: { code: string; measurement?: { actual: string } }[]
+    }
+    const invalid = report.findings.find((f) => f.code === 'GS1_DIGITAL_LINK_INVALID')
+    // And its quote shows the mark, rather than a clean-looking link.
+    expect(invalid?.measurement?.actual).toBe('<U+FEFF>https://id.example.com/01/00036000291452')
+  })
+
+  it('reports a control character at the end of a printed Digital Link', async () => {
+    // U+0085 is Unicode white space but not ECMAScript's: a trim on the first set cleared it.
+    const result = await (
+      await connect(era)
+    ).callTool({
+      name: 'check_label',
+      arguments: {
+        labelType: 'gs1-retail',
+        data: {
+          gtin: '036000291452',
+          digitalLink: { uri: 'https://id.example.com/01/00036000291452\u0085' },
+        },
+      },
+    })
     const report = JSON.parse(textOf(result)) as { findings: { code: string }[] }
     expect(report.findings.map((f) => f.code)).toContain('GS1_DIGITAL_LINK_INVALID')
   })

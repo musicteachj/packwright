@@ -272,6 +272,16 @@ describe('the Save control', () => {
     expect(titleOverride()).toBe('New label')
   })
 
+  it('titles a saved label whose name is only invisible characters as unnamed', async () => {
+    // Blank to a reader, as Save already treats it; the title showed an invisible string.
+    vi.stubGlobal('fetch', respond(SAVED))
+    await mountAt('/labels/abc123000000000000000000')
+    expect(titleOverride(), 'the premise: the label is attached').toBe('Granola 340g')
+    useLabelDocumentStore().savedName = '\u200B '
+    await flushPromises()
+    expect(titleOverride()).toBe('Unnamed label')
+  })
+
   it('reports why the server refused a save, field by field', async () => {
     vi.stubGlobal(
       'fetch',
@@ -813,7 +823,7 @@ describe('a Save writes only to the label on screen', () => {
 
     await router.push('/labels/def456000000000000000000')
     await flushPromises()
-    expect(name(), 'the name field names nothing while def456000000000000000000 is read').toBe('')
+    expect(name(), 'the name field names nothing while def456 is read').toBe('')
     expect(wrapper.find('[data-save-state]').exists()).toBe(false)
     expect(wrapper.get('[data-save]').text()).toBe('Save')
     expect(titleOverride()).toBe('Opening a label')
